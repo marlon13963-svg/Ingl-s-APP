@@ -471,8 +471,17 @@ function listen(cb){
  try{r.start();rec=r}catch(e){cb({err:"start"})}}
 /* ---------- comparação ---------- */
 function stripW(w){return w.toLowerCase().replace(/[’]/g,"'").replace(/[^a-z0-9']/g,"").replace(/'/g,"")}
-function heardTokens(s,tw){s=s.toLowerCase().replace(/[’]/g,"'");const has=w=>tw&&tw.includes(w);if(has("gonna"))s=s.replace(/\bgoing to\b/g,"gonna");if(has("wanna"))s=s.replace(/\bwant to\b/g,"wanna");if(has("gotta"))s=s.replace(/\bgot to\b/g,"gotta");if(has("kinda"))s=s.replace(/\bkind of\b/g,"kinda");if(has("lemme"))s=s.replace(/\blet me\b/g,"lemme");if(has("gimme"))s=s.replace(/\bgive me\b/g,"gimme");if(has("dunno"))s=s.replace(/\b(do not|don't|dont) know\b/g,"dunno");if(has("gotcha"))s=s.replace(/\bgot you\b/g,"gotcha");if(has("tryna"))s=s.replace(/\btrying to\b/g,"tryna");s=s.replace(/\bi am\b/g,"i'm").replace(/\bi will\b/g,"i'll").replace(/\bi would\b/g,"i'd").replace(/\bis not\b/g,"isn't").replace(/\bwe are\b/g,"we're").replace(/\bdo not\b/g,"don't").replace(/\bdoes not\b/g,"doesn't").replace(/\bcan not\b/g,"can't").replace(/\bit is\b/g,"it's").replace(/\blet us\b/g,"let's").replace(/\ba\.m\./g,"am").replace(/\b7\b/g,"seven").replace(/\b8\b/g,"eight").replace(/\b6\b/g,"six");
- return s.replace(/[^a-z0-9'\s]/g," ").split(/\s+/).filter(Boolean).map(w=>w.replace(/'/g,""))}
+const CONTR=[["i am","im"],["i will","ill"],["i would","id"],["is not","isnt"],["we are","were"],["do not","dont"],["does not","doesnt"],["can not","cant"],["it is","its"],["let us","lets"],["you are","youre"],["they are","theyre"],["he is","hes"],["she is","shes"],["that is","thats"],["what is","whats"],["there is","theres"],["are not","arent"],["was not","wasnt"],["did not","didnt"],["have not","havent"],["would not","wouldnt"],["could not","couldnt"],["should not","shouldnt"],["will not","wont"]];
+function heardTokens(s,tw){s=s.toLowerCase().replace(/[’]/g,"'");const has=w=>tw&&tw.includes(w);
+ if(has("gonna"))s=s.replace(/\bgoing to\b/g,"gonna");if(has("wanna"))s=s.replace(/\bwant to\b/g,"wanna");if(has("gotta"))s=s.replace(/\bgot to\b/g,"gotta");if(has("kinda"))s=s.replace(/\bkind of\b/g,"kinda");if(has("lemme"))s=s.replace(/\blet me\b/g,"lemme");if(has("gimme"))s=s.replace(/\bgive me\b/g,"gimme");if(has("dunno"))s=s.replace(/\b(do not|don't|dont) know\b/g,"dunno");if(has("gotcha"))s=s.replace(/\bgot you\b/g,"gotcha");if(has("tryna"))s=s.replace(/\btrying to\b/g,"tryna");
+ s=s.replace(/\ba\.m\./g,"am").replace(/\b7\b/g,"seven").replace(/\b8\b/g,"eight").replace(/\b6\b/g,"six");
+ let t=s.replace(/[^a-z0-9'\s]/g," ").split(/\s+/).filter(Boolean).map(w=>w.replace(/'/g,""));
+ const full=(a,b)=>{if(!tw)return false;for(let i=0;i<tw.length-1;i++)if(tw[i]===a&&tw[i+1]===b)return true;return false};
+ for(const[f,con]of CONTR){const[a,b]=f.split(" ");const tc=has(con),tf=full(a,b);
+  if(tc&&!tf){const o=[];for(let i=0;i<t.length;i++){if(t[i]===a&&t[i+1]===b){o.push(con);i++}else o.push(t[i])}t=o}
+  else if(tf&&!tc){const o=[];t.forEach(w=>{if(w===con){o.push(a,b)}else o.push(w)});t=o}}
+ if(has("cannot")){const o=[];for(let i=0;i<t.length;i++){if(t[i]==="can"&&t[i+1]==="not"){o.push("cannot");i++}else if(t[i]==="cant")o.push("cannot");else o.push(t[i])}t=o}
+ return t}
 function compare(target,alts){const raw=target.split(/\s+/),tw=raw.map(stripW);let best=null;
  for(const a of alts){const hw=heardTokens(a,tw),n=tw.length,m=hw.length;const dp=Array.from({length:n+1},()=>new Array(m+1).fill(0));
   for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)dp[i][j]=tw[i-1]===hw[j-1]?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
