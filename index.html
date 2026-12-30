@@ -389,7 +389,7 @@ Object.assign(TIPS,{europe:"\"IU-rup\".",unless:"\"un-LÉSS\".",although:"\"ol-D
 
 /* ---------- estado e helpers ---------- */
 const DAY=864e5,LSK="ingles-marlon-v2",KS="gemini-key",MS="gemini-models-v3";
-let S={cards:{},xp:0,streak:0,last:"",words:{},days:{},passed:{},seen:{},newDay:null,placement:null,conv:{}};
+let S={cards:{},xp:0,streak:0,last:"",words:{},days:{},passed:{},seen:{},newDay:null,placement:null,conv:{},exams:[]};
 try{const r=localStorage.getItem(LSK);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 function save(){try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}}
 function gk(){try{return localStorage.getItem(KS)||""}catch(e){return ""}}
@@ -493,11 +493,11 @@ function ring(pct,size,center,sub){const r=size/2-8,c=2*Math.PI*r,id="rg"+size;c
  return h("div",{class:"ring",style:"width:"+size+"px;height:"+size+"px"},s,h("div",{},center,sub?h("small",{},sub):null))}
 function drawTabs(){const n=$("#tabs");n.textContent="";for(const[k,i,l]of TABS)n.append(h("button",{class:tab===k?"on":"",onclick:()=>{stopRec();tab=k;render()}},h("span",{},i),l))}
 function render(){
- const inLesson=!!sess&&tab==="treino";document.body.classList.toggle("lesson",inLesson);
+ const inLesson=(!!sess||!!exam)&&tab==="treino";document.body.classList.toggle("lesson",inLesson);
  drawTabs();paintStats();const a=$("#app");a.textContent="";const b=$("#banner");b.textContent="";
  if(!SRC&&!inLesson)b.append(h("div",{class:"banner"},"Este navegador não tem reconhecimento de voz. Abra no Chrome para falar com o app. Os outros exercícios funcionam normalmente."));
  else if(!micOK&&!inLesson)b.append(h("div",{class:"banner"},"O microfone está bloqueado. Toque no cadeado ao lado do endereço e permita o microfone para este site."));
- if(tab==="treino"){sess?viewLesson(a):viewHome(a)}else if(tab==="prof")viewProf(a);else if(tab==="lab")viewLab(a);else viewProg(a);
+ if(tab==="treino"){sess?viewLesson(a):exam?viewExam(a):viewHome(a)}else if(tab==="prof")viewProf(a);else if(tab==="lab")viewLab(a);else viewProg(a);
  window.scrollTo(0,0)}
 /* ---------- progressão: níveis, desbloqueio, fila do dia ---------- */
 const NEWMAX=6;
@@ -542,6 +542,7 @@ function viewHome(a){
    q.all.length?h("button",{class:"btn pri",onclick:()=>startLesson(q.all,"Treino de hoje")},"Começar"):h("button",{class:"btn pri",onclick:()=>{tab="prof";render()}},"Falar com a Teacher"))));
  if(!S.placement)a.append(h("div",{class:"card"},h("b",{},"🎯 Qual é o meu nível?"),h("p",{class:"note"},"Teste de 12 perguntas, uns 3 minutos. Ele mostra por onde começar e libera os níveis que você já domina."),h("button",{class:"btn sm pri",onclick:startPlacement},"Fazer o teste de nível")));
  else{const el=estLevel();a.append(h("p",{class:"note"},"Seu nível: "+(el||"–")+" · ",h("span",{class:"link",style:"display:inline;padding:0;cursor:pointer",role:"button",onclick:startPlacement},"refazer teste de nível")))}
+ a.append(h("div",{class:"card"},h("b",{},"📋 Prova completa"),h("p",{class:"note"},"No estilo das provas oficiais: leitura, uso da língua, escuta e fala. ~15 min. Estima seu nível na escala A1 a C2."+(S.exams&&S.exams.length?" Última: "+S.exams[S.exams.length-1].est+".":"")),h("div",{class:"row"},h("button",{class:"btn sm pri",onclick:()=>startExam("full")},"Fazer a prova"),h("button",{class:"btn sm",onclick:()=>startExam("hear")},"🎧 Escuta com voz humana"))));
  LEVELS.forEach((L,li)=>{const unl=levelUnlocked(li),cs=lvCards(L.id),got=cs.filter(learnedF).length;
   a.append(h("h3",{class:"sec"},L.id+" · "+L.name.split(" · ")[1]+(S.passed[L.id]?" ✓":"")),h("div",{class:"mini",style:"margin:-4px 0 10px"},h("i",{style:"width:"+Math.round(got/cs.length*100)+"%"})));
   const grid=h("div",{class:"units"});
@@ -782,5 +783,88 @@ function viewProg(a){
  for(const[t,d]of items)a.append(h("details",{},h("summary",{},t),h("p",{class:"note"},d)));
  a.append(h("h3",{class:"sec"},"Configurações"),keyCard(render));
  a.append(h("p",{class:"note"},"O reconhecimento de voz mostra se o que você disse foi entendido, mas não mede o sotaque som a som. Só a análise por IA escuta o áudio."))}
+/* ---------- provas no formato oficial (conteúdo original) e escuta com voz humana ---------- */
+const HUMAN=[
+[1786,"Fill it up.","Encha o tanque.","A2"],[2648005,"This is my project.","Esse é o meu projeto.","A2"],[5858938,"I got off the bus.","Eu desci do ônibus.","A2"],
+[3826757,"This is simply amazing.","Isto é simplesmente incrível.","A2"],[3054462,"This is not the entrance.","Isto aqui não é a entrada.","A2"],[464498,"What are my responsibilities?","Quais são minhas responsabilidades?","A2"],
+[1521776,"Stop talking and listen.","Pare de falar e escute.","A2"],[2111955,"Be sensible.","Tenha bom senso.","A2"],[2358684,"I have a date on Friday.","Eu tenho um encontro na sexta.","A2"],
+[257622,"I have caught a cold.","Eu peguei um resfriado.","A2"],[480142,"He is very kind.","Ele é muito gentil.","A2"],[258600,"I heard a call for help.","Eu ouvi um pedido de socorro.","A2"],
+[2548436,"You've got an hour.","Você tem uma hora.","A2"],[5915917,"You always seem to be tired.","Você parece estar sempre cansado.","B1"],[5541529,"We went to church every Sunday.","Nós íamos à igreja todo domingo.","B1"],
+[17488,"I would like you to come with me.","Eu gostaria que você viesse comigo.","B1"],[27547,"Study hard, and you'll succeed.","Estude muito e você terá sucesso.","B1"],[1696848,"What time do you take a bath in the evening?","A que horas você toma banho à noite?","B1"],
+[954681,"Why is eating too much salt bad for you?","Por que comer sal demais faz mal?","B1"],[5152834,"How many of the words on this list don't you know?","Quantas palavras desta lista você não conhece?","B1"],
+[4248324,"What does the doctor think is wrong?","O que o médico acha que está errado?","B1"],[3724781,"I've learned to trust them.","Aprendi a confiar neles.","B1"]
+].map(([id,en,pt,lv])=>({id,en,pt,lv,url:"https://audio.tatoeba.org/sentences/eng/"+id+".mp3"}));
+let humanAudio=null;
+function playHuman(it){try{speechSynthesis.cancel()}catch(e){}try{if(humanAudio){humanAudio.pause()}}catch(e){}
+ const a=new Audio(it.url);humanAudio=a;let fell=false;
+ const fb=()=>{if(fell)return;fell=true;toast("Não consegui carregar o áudio humano. Usei a voz do celular.");say(it.en,false)};
+ a.addEventListener("error",fb);const p=a.play();if(p&&p.catch)p.catch(e=>{if(e&&e.name!=="AbortError")fb()})}
+const READ=[
+{lv:"A2",t:"On Saturday, Ana gets up at eight. She eats bread and drinks coffee. Then she goes to the market with her mother. They buy fruit, rice and fish. In the afternoon, Ana plays video games with her cousin. At night, they watch a movie at home.",
+ qs:[["What does Ana do first?",["She goes to the market","She gets up at eight","She plays video games"],1],["Who goes to the market with Ana?",["Her mother","Her cousin","Her friend"],0],["When does Ana play video games?",["In the morning","In the afternoon","At night"],1]]},
+{lv:"A2",t:"NOTICE. The pool is open from nine in the morning to six in the evening. Children under ten must come with an adult. Please do not run near the water. The café is closed on Mondays.",
+ qs:[["Who must come with an adult?",["Everyone","Children under ten","People over sixty"],1],["When is the café closed?",["On Sundays","On Mondays","Every night"],1],["What time does the pool close?",["At nine in the morning","At six in the evening","At ten at night"],1]]},
+{lv:"B1",t:"Last year, Carla moved to Dublin for a design job. At first she felt lonely because she didn't know anyone, and she found it hard to understand people when they spoke fast. She joined a weekend running club to meet people, even though she had never run before. After three months, she had made good friends and her English had improved a lot. She says the best way to learn a language is to do things you enjoy with other people.",
+ qs:[["Why did Carla feel lonely at first?",["She didn't know anyone","She hated her job","She had no money"],0],["What was unusual about her joining the club?",["She had never run before","She was very fast","The club was far away"],0],["What does she think is the best way to learn a language?",["Studying alone every night","Doing enjoyable things with other people","Moving to a big city"],1]]},
+{lv:"B1",t:"Remote work is popular, but it is not perfect for everybody. Many people enjoy saving time on the way to the office and wearing comfortable clothes. However, some workers say they miss talking to colleagues and find it difficult to stop working in the evening. Companies are now trying a mix: two days at home and three at the office. Early results suggest that workers are happier, although managers say meetings are harder to organise.",
+ qs:[["What do many people like about remote work?",["Saving travel time","Higher salaries","More meetings"],0],["What problem do some workers have?",["They can't use computers","They find it hard to stop working in the evening","They work too few hours"],1],["According to managers, what is harder with the mixed system?",["Paying salaries","Finding offices","Organising meetings"],2]]}];
+const USE=[
+["She ___ to school by bus every day.",["goes","go","going"],0,"A2"],["I ___ pizza last night.",["eat","ate","eaten"],1,"A2"],["What time ___ the film start?",["do","does","is"],1,"A2"],
+["There ___ two cats in the garden.",["is","are","be"],1,"A2"],["We're ___ to visit my aunt tomorrow.",["going","go","went"],0,"A2"],["My brother is ___ than me.",["tall","taller","tallest"],1,"A2"],
+["I ___ here for five years.",["live","lived","have lived"],2,"B1"],["If it rains, we ___ at home.",["stay","will stay","would stay"],1,"B1"],["She was cooking ___ the phone rang.",["while","when","because"],1,"B1"],
+["You ___ smoke in the hospital.",["mustn't","don't have to","shouldn't have"],0,"B1"],["If I ___ you, I would ask for help.",["am","were","will be"],1,"B1"],["This is the book ___ I told you about.",["who","that","where"],1,"B1"]];
+let exam=null;
+function startExam(kind){const items=[];
+ const hs=(lv,n)=>shuffle(HUMAN.filter(x=>x.lv===lv)).slice(0,n);
+ const hearItems=()=>{const pick=kind==="hear"?hs("A2",5).concat(hs("B1",5)):hs("A2",4).concat(hs("B1",4));return pick.map(x=>({sec:"Escuta",kind:"hear",it:x,lv:x.lv,opts:shuffle([x.pt].concat(shuffle(HUMAN.filter(y=>y.id!==x.id)).slice(0,2).map(y=>y.pt))),right:x.pt}))};
+ if(kind==="full"){
+  READ.forEach(r=>r.qs.forEach(([q,o,a])=>items.push({sec:"Leitura",kind:"mc",text:r.t,q,opts:o,right:o[a],lv:r.lv})));
+  USE.forEach(([q,o,a,lv])=>items.push({sec:"Uso da língua",kind:"mc",q,opts:o,right:o[a],lv}));
+  hearItems().forEach(x=>items.push(x));
+  if(micOK)shuffle(lvCards("A2.2")).slice(0,2).concat(shuffle(lvCards("B1.1")).slice(0,2)).forEach((c,i)=>items.push({sec:"Fala",kind:"speak",c,lv:i<2?"A2":"B1"}))}
+ else hearItems().forEach(x=>items.push(x));
+ exam={kind,items,i:0,out:[],res:null,sel:null};render()}
+function examNext(score){const it=exam.items[exam.i];exam.out.push({sec:it.sec,lv:it.lv,score});exam.i++;exam.sel=null;exam.res=null;if(exam.i>=exam.items.length)finishExam();render()}
+function finishExam(){const by={};exam.out.forEach(o=>{(by[o.sec]=by[o.sec]||[]).push(o)});
+ const sk={};for(const k in by)sk[k]=by[k].reduce((s,o)=>s+o.score,0)/by[k].length;
+ const lvp=lv=>{const xs=exam.out.filter(o=>o.lv===lv&&o.sec!=="Fala");return xs.length?xs.reduce((s,o)=>s+o.score,0)/xs.length:0};
+ const a2=lvp("A2"),b1=lvp("B1");exam.sk=sk;exam.a2=a2;exam.b1=b1;
+ exam.est=exam.kind==="hear"?null:(b1>=0.7&&a2>=0.8?"B1 (início)":a2>=0.7?"A2":"A1 a A2");
+ if(exam.kind==="full"){S.exams=(S.exams||[]).concat([{t:Date.now(),sk,est:exam.est}]).slice(-10);S.xp+=40;save()}exam.done=true}
+function viewExam(a){
+ if(exam.done){const e=exam;
+  const c=h("div",{class:"sum"},e.kind==="full"?h("h2",{style:"margin-top:0"},"Seu resultado: "+e.est):h("h2",{style:"margin-top:0"},"Escuta concluída"),
+   h("p",{class:"note"},e.kind==="full"?"Estimativa na escala europeia (A1 a C2), feita com provas no estilo das oficiais, mas com conteúdo próprio. Não vale como certificado.":"Treino de escuta com vozes de pessoas de verdade."));
+  const bars=h("div",{class:"card",style:"text-align:left"});
+  Object.entries(e.sk).forEach(([k,v])=>bars.append(h("div",{style:"margin:6px 0"},h("div",{class:"frow"},h("b",{},k),h("span",{class:"note"},Math.round(v*100)+"%")),h("div",{class:"mini"},h("i",{style:"width:"+Math.round(v*100)+"%"})))));
+  if(e.kind==="full")bars.append(h("p",{class:"note",style:"margin-top:8px"},"Itens de nível A2: "+Math.round(e.a2*100)+"% · itens de nível B1: "+Math.round(e.b1*100)+"%. Refaça a prova depois de algumas semanas para ver a evolução."));
+  const weak=Object.entries(e.sk).sort((x,y)=>x[1]-y[1])[0];
+  a.append(c,bars,weak?h("div",{class:"tip"},"Ponto mais fraco: "+weak[0]+". Treine mais isso nos próximos dias."):null,h("div",{class:"hint"},"Áudios: Tatoeba (gravações de CK e outros voluntários). A licença de uso fora do site do Tatoeba depende de cada gravador."),
+   h("button",{class:"btn pri full",style:"margin-top:10px",onclick:()=>{exam=null;render()}},"Concluir"));return}
+ const it=exam.items[exam.i],r=exam.res;
+ a.append(h("div",{class:"ltop"},h("button",{class:"x","aria-label":"Sair",onclick:()=>{if(confirm("Sair da prova? O progresso dela será perdido.")){exam=null;stopRec();render()}}},"✕"),h("div",{class:"pbar"},h("i",{style:"width:"+Math.round(exam.i/exam.items.length*100)+"%"})),h("span",{class:"cnt"},(exam.i+1)+"/"+exam.items.length)));
+ const st=h("div",{class:"stage"});st.append(h("div",{class:"chip"},(exam.kind==="full"?"📋 Prova · ":"🎧 ")+it.sec));
+ if(it.kind==="mc"){
+  if(it.text)st.append(h("div",{class:"tip",style:"font-size:16px;line-height:1.6"},it.text));
+  st.append(h("div",{class:"ask"},it.q));
+  it.opts.forEach(o=>st.append(h("button",{class:"opt"+(exam.sel===o?" ok":""),onclick:()=>{exam.sel=o;render()}},o)));
+  a.append(st);if(exam.sel)a.append(h("div",{class:"micbox"},h("button",{class:"btn pri full",onclick:()=>examNext(exam.sel===it.right?1:0)},"Próxima")))}
+ else if(it.kind==="hear"){
+  st.append(h("div",{class:"ask"},"Ouça e escolha o significado"),h("div",{class:"round"},h("button",{"aria-label":"Ouvir",onclick:()=>playHuman(it.it)},"🔊")),h("div",{class:"note",style:"text-align:center"},"Voz de uma pessoa de verdade. Pode ouvir de novo."));
+  it.opts.forEach(o=>st.append(h("button",{class:"opt"+(exam.sel===o?" ok":(r?"":"")),onclick:()=>{exam.sel=o;render()}},o)));
+  a.append(st);if(exam.sel)a.append(h("div",{class:"micbox"},h("div",{class:"note",style:"margin-bottom:6px"},"Era: “"+it.it.en+"”"),h("button",{class:"btn pri full",onclick:()=>examNext(exam.sel===it.right?1:0)},"Próxima")));
+  if(!exam.sel&&!it._auto){it._auto=1;setTimeout(()=>{if(exam&&exam.items[exam.i]===it&&!exam.sel)playHuman(it.it)},350)}}
+ else if(it.kind==="speak"){
+  st.append(h("div",{class:"ask"},"Leia em voz alta"),h("div",{class:"say"},it.c.en),h("div",{class:"ptsub"},it.c.pt),h("div",{class:"round"},h("button",{onclick:()=>say(it.c.en,false)},"🔊")));
+  if(r)st.append(h("div",{class:"tip"},"Entendi: “"+r.heard+"” · "+Math.round(r.score*100)+"%"));
+  a.append(st);const box=h("div",{class:"micbox"});
+  if(!r){const lab=h("div",{class:"miclabel"},"Toque e fale"),btn=h("button",{class:"mic","aria-label":"Falar"},"🎤");let on=false,last=null;
+   btn.onclick=()=>{if(on){stopRec();return}on=true;last=null;btn.classList.add("on");lab.textContent="Ouvindo... toque para parar";
+    listen(ev=>{if(ev.alts)last=ev.alts;if(ev.err){on=false;btn.classList.remove("on");lab.textContent="Não ouvi. Toque e fale de novo.";return}
+     if(ev.end){on=false;btn.classList.remove("on");if(last){exam.res=compare(it.c.en,last);render()}else lab.textContent="Não ouvi nada. Toque e fale de novo."}})};
+   box.append(btn,lab,h("button",{class:"link",style:"padding:0;font-size:13px;color:var(--mut)",onclick:()=>examNext(0)},"Pular"))}
+  else box.append(h("button",{class:"btn pri full",onclick:()=>examNext(r.score)},"Próxima"));
+  a.append(box)}}
+
 render();
-</script></script></script></body></html>
+</script></script></script></script></body></html>
