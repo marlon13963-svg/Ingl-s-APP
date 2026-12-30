@@ -600,6 +600,29 @@ function viewHome(a){
 function expand(s){return s.replace(/\bwanna\b/gi,"want to").replace(/\bgotta\b/gi,"have to").replace(/\bkinda\b/gi,"kind of").replace(/\blemme\b/gi,"let me").replace(/\bgimme\b/gi,"give me").replace(/\bdunno\b/gi,"do not know").replace(/\bgotcha\b/gi,"got you").replace(/\btryna\b/gi,"trying to").replace(/\bLet's\b/g,"Let us").replace(/\bwon't\b/gi,"will not").replace(/\bcan't\b/gi,"cannot").replace(/\b(\w+?)n't\b/gi,"$1 not").replace(/\bgonna\b/gi,"going to").replace(/\b(it|that|what|there|here|he|she)'s\b/gi,"$1 is").replace(/\b(\w+)'re\b/gi,"$1 are").replace(/\b(\w+)'ll\b/gi,"$1 will").replace(/\b(\w+)'d\b/gi,"$1 would").replace(/\b(\w+)'ve\b/gi,"$1 have").replace(/\bI'm\b/g,"I am")}
 function cleanW(w){return w.replace(/[^A-Za-z']/g,"")}
 function tapWords(text,cls,res){const s=h("div",{class:cls});text.split(/\s+/).forEach((w,i)=>{const sp=h("span",{class:"w tapw"+(res&&res.ok?(res.ok[i]?" ok":" no"):""),role:"button",tabindex:"0",onclick:()=>say(cleanW(w),false)},w);s.append(sp)});return s}
+/* ---------- fala rápida: reduções, ligações e T→D (aproximação por regras) ---------- */
+const FASTRULES=[[/\bi am\b/g,"i'm"],[/\byou are\b/g,"you're"],[/\bwe are\b/g,"we're"],[/\bthey are\b/g,"they're"],[/\b(it|he|she|that|what|there) is\b/g,"$1's"],[/\bi will\b/g,"i'll"],[/\b(is|are|was|were|do|does|did|have|has|had|could|would|should) not\b/g,"$1n't"],[/\bcannot\b/g,"can't"],[/\bwhat do you\b/g,"whaddaya"],[/\bwhat are you\b/g,"whatcha"],[/\bdid you\b/g,"didja"],[/\bdo you want to\b/g,"dya wanna"],[/\bdo you\b/g,"d'ya"],[/\bwould you\b/g,"wouldja"],[/\bcould you\b/g,"couldja"],[/\bdon't you\b/g,"doncha"],[/\bwant to\b/g,"wanna"],[/\bgoing to\b/g,"gonna"],[/\bgot to\b/g,"gotta"],[/\bhave to\b/g,"hafta"],[/\bhas to\b/g,"hasta"],[/\bused to\b/g,"useta"],[/\bkind of\b/g,"kinda"],[/\bsort of\b/g,"sorta"],[/\bout of\b/g,"outta"],[/\ba lot of\b/g,"a lotta"],[/\blot of\b/g,"lotta"],[/\blet me\b/g,"lemme"],[/\bgive me\b/g,"gimme"],[/\b(?:don't|do not) know\b/g,"dunno"],[/\bgot you\b/g,"gotcha"],[/\bcould have\b/g,"coulda"],[/\bshould have\b/g,"shoulda"],[/\bwould have\b/g,"woulda"],[/\bbecause\b/g,"cuz"],[/\b(see|tell|help|call|thank|love|miss|meet|ask|bring) you\b/g,"$1 ya"],[/\band\b/g,"'n'"],[/\bto\b/g,"ta"]];
+function consEnd(w){w=w.toLowerCase().replace(/[^a-z']/g,"");if(!w||/'$/.test(w))return false;if(/^(oh|ah|uh|yeah|the|she|he|be|me|we|ya)$/.test(w))return false;const ch=w[w.length-1];if("bcdfghjklmnpqrstvxz".includes(ch))return true;return ch==="e"&&w.length>3&&/[^aeiou]e$/.test(w)}
+function vowStart(w){w=w.toLowerCase().replace(/^[^a-z]+/,"");if(/^(hour|honest|honor)/.test(w))return true;if(/^(one|once|uni|use|usu|eu|ew)/.test(w))return false;return /^[aeiou]/.test(w)}
+function spokenInfo(c){let t=c.fast?c.fast.replace(/[‿]/g,""):c.en;const lead=/^[A-Z]/.test(t);let x=t;
+ if(!c.fast){x=t.toLowerCase();FASTRULES.forEach(([re,r])=>{x=x.replace(re,r)});x=x.replace(/\bi\b/g,"I").replace(/\bi'(m|ll|ve|d)\b/g,"I'$1");if(lead)x=x[0].toUpperCase()+x.slice(1)}
+ const orig={};c.en.split(/\s+/).forEach(w=>{const k=w.replace(/[^A-Za-z']/g,"");if(/^[A-Z]/.test(k)&&k!=="I")orig[k.toLowerCase()]=k});x=x.split(/\s+/).map(w=>{const k=w.replace(/[^A-Za-z']/g,"").toLowerCase();return orig[k]?w.replace(/[A-Za-z']+/,orig[k]):w}).join(" ");
+ const ws=x.split(/\s+/),out=[];let linked=false;
+ ws.forEach((w,i)=>{out.push(w);if(i<ws.length-1){const n=ws[i+1];if(!/[,.!?;:]$/.test(w)&&consEnd(w)&&vowStart(n)){out.push("‿");linked=true}else out.push(" ")}});
+ const txt=out.join("").replace(/ ‿ /g,"‿");
+ const flaps=[...new Set(c.en.toLowerCase().replace(/[^a-z' ]/g,"").split(/\s+/).filter(w=>/^[a-z]*[aeiou]t{1,2}(er|ers|y|ing|le|ed|ies|en)$/.test(w)&&!/^(after|often|button|written|eaten|gotten)/.test(w)))];
+ const same=txt.replace(/‿/g," ").toLowerCase()===c.en.toLowerCase();
+ if(same&&!linked&&!flaps.length)return null;
+ return{txt,say:txt.replace(/‿/g," ").replace(/'n'/g,"n"),flaps,reduced:!same}}
+function spokenBlock(q){const c=q.c,info=spokenInfo(c);if(!info)return null;
+ const auto=(S.cards[c.id]&&S.cards[c.id].reps>=2)||levelOfTh(c.th)!=="A1.1"&&levelOfTh(c.th)!=="A1.2";
+ if(!auto&&!q.spokenOpen)return h("button",{class:"link",style:"font-size:13px",onclick:()=>{q.spokenOpen=true;render()}},"🗣️ Como soa na fala rápida");
+ if(!auto&&q.spokenOpen===false)return null;
+ const box=h("div",{class:"tip"});
+ box.append(h("div",{class:"frow"},h("span",{},h("b",{},"🗣️ Fala rápida: "),info.txt),h("button",{class:"mini-s",onclick:()=>say(info.say,false),"aria-label":"Ouvir fala rápida"},"🔊")));
+ if(info.flaps.length)box.append(h("div",{class:"note"},"O T entre vogais soa como D rápido em: "+info.flaps.join(", ")+"."));
+ box.append(h("div",{class:"note",style:"margin-top:2px"},"‿ marca palavras que se ligam na fala. É uma aproximação por regras; a voz do celular lê a grafia. Na escrita use a forma completa."));
+ return box}
 function formsCard(c){const ex=expand(c.en),rows=[];
  if(c.fast)rows.push(["Falada rápida (aproximação): ",c.fast,c.fast.replace(/[^A-Za-z' ]/g,"")],["Devagar e completa: ",c.en,c.en]);
  else if(ex!==c.en)rows.push(["Abreviada: ",c.en,c.en],["Completa: ",ex,ex]);
@@ -639,7 +662,7 @@ function viewLesson(a){
   const hidden=type==="recall"&&!q.shown&&!r;
   stage.append(h("div",{class:"ask"},hidden?"Diga em inglês:":"Repita a frase em voz alta"));
   if(hidden)stage.append(h("div",{class:"say"},c.pt),h("button",{class:"link",onclick:()=>{q.shown=true;render()}},"👀 Ver a frase"));
-  else{stage.append(colored(r),h("div",{class:"ptsub"},c.pt),h("div",{class:"note",style:"margin-bottom:6px"},"Toque numa palavra para ouvir só ela."));if(c.tip&&!r)stage.append(h("div",{class:"tip"},"💡 "+c.tip));const fc=formsCard(c);if(fc)stage.append(fc)}
+  else{stage.append(colored(r),h("div",{class:"ptsub"},c.pt),h("div",{class:"note",style:"margin-bottom:6px"},"Toque numa palavra para ouvir só ela."));if(c.tip&&!r)stage.append(h("div",{class:"tip"},"💡 "+c.tip));const fc=formsCard(c);if(fc)stage.append(fc);if(r){const sb=spokenBlock(q);sb&&stage.append(sb)}}
   stage.append(listenRow());
   if(!r){if(micOK){const lab=h("div",{class:"miclabel"},"Toque e fale"),btn=h("button",{class:"mic","aria-label":"Falar"},"🎤");let on=false,last=null;
     btn.onclick=()=>{if(on){stopRec();return}try{speechSynthesis.cancel()}catch(e){}on=true;last=null;btn.classList.add("on");lab.textContent="Ouvindo... toque para parar";
@@ -703,6 +726,7 @@ function sheetFor(q){const c=q.c,r=q.res,pct=Math.round(r.score*100),cls=pct>=90
  if(r.ok)words.forEach((w,i)=>{if(!w||r.ok[i]||seen.has(w))return;seen.add(w);const t=TIPS[w]||(/ed$/.test(w)&&r.speak?"Passado: o -ed vira T ou D, quase sem vogal.":null);if(t){const ww=cleanW(c.en.split(/\s+/)[i]);tw.append(h("div",{class:"tip"},h("div",{class:"frow"},h("span",{},h("b",{},ww+": "),t),h("button",{class:"mini-s",onclick:()=>say(ww,true),"aria-label":"Ouvir "+ww},"🔊"))))}});
  sh.append(tw);
  if(!r.speak){const fc=formsCard(c);if(fc)sh.append(fc)}
+ const sb=sess.test?null:spokenBlock(q);if(sb)sh.append(sb);
  const cont=()=>{let b=q.best==null?r.score:Math.max(q.best,r.score);if(q.hintUsed)b=Math.min(b,0.8);finishCard(c,b,b>=.9?"good":b>=.6?"hard":"again")};
  const btns=h("div",{class:"btns"});
  if(!r.cloze&&!sess.test)btns.append(h("button",{class:"btn ghost",onclick:()=>{q.best=Math.max(q.best||0,r.score);q.res=null;q.sel=[];q.typed="";render()}},"Tentar de novo"));
