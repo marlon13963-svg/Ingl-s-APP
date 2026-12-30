@@ -131,6 +131,10 @@ summary{font-weight:700}
 .big-mic.on{background:var(--bad);animation:pulse 1.1s infinite}
 .hint{background:var(--s1);border:1px dashed var(--line);border-radius:14px;padding:10px 12px;color:var(--mut);font-size:13px;margin-top:14px}
 .err{color:var(--bad);font-weight:700}
+.tapw{cursor:pointer;border-bottom:2px dotted var(--mut)}
+.msg .en .tapw{display:inline;margin:0 4px 0 0;padding:0;border-radius:0}
+.frow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 0}
+.mini-s{flex:none;border:1px solid var(--line);background:var(--s1);border-radius:10px;padding:4px 9px}
 </style></head><body>
 <div id="wrap">
   <header class="top"><h1>Teacher <b>English</b></h1><div class="stats"><span class="pill" id="st-streak">🔥 0</span><span class="pill" id="st-xp">⭐ 0</span></div></header>
@@ -370,6 +374,13 @@ function viewHome(a){
   grid.append(h("button",{class:"unit",onclick:()=>startLesson(unitQueue(th),th)},h("div",{class:"ic"},ICONS[th]||"📘"),h("b",{},th,due?h("span",{class:"due"},due):null),h("small",{},got+"/"+cs.length+" frases"),h("div",{class:"mini"},h("i",{style:"width:"+Math.round(got/cs.length*100)+"%"}))))}
  a.append(grid,h("p",{class:"note",style:"margin-top:18px"},learned+" de "+DECK.length+" frases aprendidas. Revisar no dia certo vale mais do que estudar muito de uma vez."),
   h("div",{class:"hint"},"Dica: no Chrome, toque nos três pontinhos e em Adicionar à tela inicial. O app abre em tela cheia, como um aplicativo."))}
+
+function expand(s){return s.replace(/\bLet's\b/g,"Let us").replace(/\bwon't\b/gi,"will not").replace(/\bcan't\b/gi,"cannot").replace(/\b(\w+?)n't\b/gi,"$1 not").replace(/\bgonna\b/gi,"going to").replace(/\b(it|that|what|there|here|he|she)'s\b/gi,"$1 is").replace(/\b(\w+)'re\b/gi,"$1 are").replace(/\b(\w+)'ll\b/gi,"$1 will").replace(/\b(\w+)'d\b/gi,"$1 would").replace(/\b(\w+)'ve\b/gi,"$1 have").replace(/\bI'm\b/g,"I am")}
+function cleanW(w){return w.replace(/[^A-Za-z']/g,"")}
+function tapWords(text,cls,res){const s=h("div",{class:cls});text.split(/\s+/).forEach((w,i)=>{const sp=h("span",{class:"w tapw"+(res&&res.ok?(res.ok[i]?" ok":" no"):""),role:"button",tabindex:"0",onclick:()=>say(cleanW(w),false)},w);s.append(sp)});return s}
+function formsCard(c){const ex=expand(c.en);if(ex===c.en)return null;
+ return h("div",{class:"tip"},h("div",{class:"frow"},h("span",{},h("b",{},"Abreviada: "),c.en),h("button",{class:"mini-s",onclick:()=>say(c.en,false),"aria-label":"Ouvir abreviada"},"🔊")),
+  h("div",{class:"frow"},h("span",{},h("b",{},"Completa: "),ex),h("button",{class:"mini-s",onclick:()=>say(ex,false),"aria-label":"Ouvir completa"},"🔊")))}
 /* ---------- lição ---------- */
 function pickType(c){const st=S.cards[c.id],reps=st?st.reps:0;
  if(!st)return micOK?"repeat":"dictate";
@@ -393,13 +404,13 @@ function viewLesson(a){
  const stage=h("div",{class:"stage"});
  stage.append(h("div",{class:"chip"},(ICONS[c.th]||"")+" "+c.th+" · "+TYPELAB[type]));
  const listenRow=()=>h("div",{class:"round"},h("button",{"aria-label":"Ouvir",onclick:()=>say(c.en,false)},"🔊"),h("button",{"aria-label":"Ouvir devagar",onclick:()=>say(c.en,true)},"🐢"));
- const colored=(res)=>{const s=h("div",{class:"say"});c.en.split(/\s+/).forEach((w,i)=>s.append(h("span",{class:"w"+(res&&res.ok?(res.ok[i]?" ok":" no"):"")},w)));return s};
+ const colored=(res)=>tapWords(c.en,"say",res);
  const box=h("div",{class:"micbox"});
  if(type==="repeat"||type==="recall"){
   const hidden=type==="recall"&&!q.shown&&!r;
   stage.append(h("div",{class:"ask"},hidden?"Diga em inglês:":"Repita a frase em voz alta"));
   if(hidden)stage.append(h("div",{class:"say"},c.pt),h("button",{class:"link",onclick:()=>{q.shown=true;render()}},"👀 Ver a frase"));
-  else{stage.append(colored(r),h("div",{class:"ptsub"},c.pt));if(c.tip&&!r)stage.append(h("div",{class:"tip"},"💡 "+c.tip))}
+  else{stage.append(colored(r),h("div",{class:"ptsub"},c.pt),h("div",{class:"note",style:"margin-bottom:6px"},"Toque numa palavra para ouvir só ela."));if(c.tip&&!r)stage.append(h("div",{class:"tip"},"💡 "+c.tip));const fc=formsCard(c);if(fc)stage.append(fc)}
   stage.append(listenRow());
   if(!r){if(micOK){const lab=h("div",{class:"miclabel"},"Toque e fale"),btn=h("button",{class:"mic","aria-label":"Falar"},"🎤");let on=false,last=null;
     btn.onclick=()=>{if(on){stopRec();return}try{speechSynthesis.cancel()}catch(e){}on=true;last=null;btn.classList.add("on");lab.textContent="Ouvindo... toque para parar";
@@ -443,8 +454,9 @@ function sheetFor(q){const c=q.c,r=q.res,pct=Math.round(r.score*100),cls=pct>=90
  if(r.line)sh.append(h("div",{class:"hd"},r.line));
  if(r.answer)sh.append(h("div",{class:"hd"},"Certo: “"+r.answer+"”"));
  const tw=h("div",{class:"tipwrap"});const seen=new Set(),words=c.en.split(/\s+/).map(stripW);
- if(r.ok)words.forEach((w,i)=>{if(!w||r.ok[i]||seen.has(w))return;seen.add(w);const t=TIPS[w]||(/ed$/.test(w)&&r.speak?"Passado: o -ed vira T ou D, quase sem vogal.":null);if(t)tw.append(h("div",{class:"tip"},h("b",{},c.en.split(/\s+/)[i].replace(/[^A-Za-z']/g,"")+": "),t))});
+ if(r.ok)words.forEach((w,i)=>{if(!w||r.ok[i]||seen.has(w))return;seen.add(w);const t=TIPS[w]||(/ed$/.test(w)&&r.speak?"Passado: o -ed vira T ou D, quase sem vogal.":null);if(t){const ww=cleanW(c.en.split(/\s+/)[i]);tw.append(h("div",{class:"tip"},h("div",{class:"frow"},h("span",{},h("b",{},ww+": "),t),h("button",{class:"mini-s",onclick:()=>say(ww,true),"aria-label":"Ouvir "+ww},"🔊"))))}});
  sh.append(tw);
+ if(!r.speak){const fc=formsCard(c);if(fc)sh.append(fc)}
  const cont=()=>{const b=q.best==null?r.score:Math.max(q.best,r.score);finishCard(c,b,b>=.9?"good":b>=.6?"hard":"again")};
  const btns=h("div",{class:"btns"});
  if(!r.cloze)btns.append(h("button",{class:"btn ghost",onclick:()=>{q.best=Math.max(q.best||0,r.score);q.res=null;q.sel=[];q.typed="";render()}},"Tentar de novo"));
@@ -482,7 +494,7 @@ function viewProf(a){
  const box=h("div",{class:"chat"});
  for(const m of chat){if(m.hidden)continue;
   if(m.role==="user")box.append(h("div",{class:"msg u"},m.content));
-  else{const d=h("div",{class:"msg a"},h("div",{class:"en"},m.en));if(m.pt)d.append(h("div",{class:"ptn"},m.pt));
+  else{const d=h("div",{class:"msg a"},tapWords(m.en,"en",null));if(m.pt)d.append(h("div",{class:"ptn"},m.pt));
    if(!m.err)d.append(h("div",{class:"r"},h("button",{onclick:()=>say(m.en,false),"aria-label":"Ouvir"},"🔊"),h("button",{onclick:()=>say(m.en,true),"aria-label":"Ouvir devagar"},"🐢")));box.append(d)}}
  if(busy)box.append(h("div",{class:"msg a note"},"Teacher está pensando..."));
  a.append(box,h("button",{class:"link",style:"font-size:13px;color:var(--mut)",onclick:()=>{chat=[];render()}},"← Trocar de modo"));
