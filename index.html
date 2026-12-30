@@ -954,10 +954,15 @@ const HUMAN=[
 [3203751,"Let me tell you something about myself.","Deixe eu te contar uma coisa sobre mim.","B1"],[3732982,"People tend to like me.","As pessoas tendem a gostar de mim.","B1"],[3823529,"I don't want to interfere.","Não quero me intrometer.","B1"],[1503846,"Since I'm here, would you like to chat?","Já que estou aqui, você gostaria de conversar?","B1"],[5565250,"We need to fix this problem now.","Precisamos resolver este problema agora.","B1"],[3287138,"You've got nothing to be scared of.","Você não tem nada a temer.","B1"],[1140070,"May I ask you to help me with something?","Posso pedir sua ajuda com uma coisa?","B1"],[954064,"It wouldn't be too hard to design a new website for you.","Não seria muito difícil projetar um novo site para você.","B1"],[2011895,"I want this to be yours.","Quero que isso seja seu.","B1"],[1588648,"He never breaks promises.","Ele nunca quebra promessas.","B1"],[5183307,"I'm still not satisfied.","Ainda não estou satisfeito.","B1"],[886954,"She asked him for some money to buy a new dress.","Ela pediu dinheiro a ele para comprar um vestido novo.","B1"],[1324337,"I know it's wrong, but I'll do it anyway.","Sei que é errado, mas vou fazer mesmo assim.","B1"],[3142534,"Why is it out of the question?","Por que está fora de questão?","B1"],[1347073,"They got married on Christmas Eve.","Eles se casaram na véspera de Natal.","B1"],[2799533,"I can't stand the pain any more.","Não aguento mais a dor.","B1"],[4986501,"There are a few houses around.","Há algumas casas por perto.","B1"]
 ].map(([id,en,pt,lv])=>({id,en,pt,lv,url:"https://audio.tatoeba.org/sentences/eng/"+id+".mp3"}));
 let humanAudio=null;
-function playHuman(it){try{speechSynthesis.cancel()}catch(e){}try{if(humanAudio){humanAudio.pause()}}catch(e){}
- const a=new Audio(it.url);humanAudio=a;let fell=false;
- const fb=()=>{if(fell)return;fell=true;toast("Não consegui carregar o áudio humano. Usei a voz do celular.");say(it.en,false)};
- a.addEventListener("error",fb);const p=a.play();if(p&&p.catch)p.catch(e=>{if(e&&e.name!=="AbortError")fb()})}
+function playHuman(it,cb,auto){try{speechSynthesis.cancel()}catch(e){}try{if(humanAudio){humanAudio.pause()}}catch(e){}
+ const a=new Audio(it.url);humanAudio=a;let fell=false,done=false;
+ const fin=ok=>{if(done)return;done=true;clearTimeout(to);cb&&cb(ok)};
+ const to=setTimeout(()=>{if(!done&&humanAudio===a){try{a.pause()}catch(e){}fin(false);toast("O áudio demorou demais. Toque no 🔊 de novo; esta vez não foi contada.")}},10000);
+ const fb=()=>{if(fell||done)return;fell=true;toast("Não consegui carregar o áudio humano. Usei a voz do celular.");say(it.en,false);fin(true)};
+ a.addEventListener("playing",()=>fin(true));a.addEventListener("error",fb);
+ const p=a.play();if(p&&p.catch)p.catch(e=>{if(e&&e.name==="AbortError")return;if(e&&e.name==="NotAllowedError"){fin(false);toast("Toque no 🔊 para ouvir. Esta vez não foi contada.")}else fb()})}
+function hearPlay(item){if(item.loading||(item.max&&item.plays>=item.max))return;item.loading=1;
+ playHuman(item.it,ok=>{item.loading=0;if(ok)item.plays++;if(exam&&exam.items[exam.i]===item)render()})}
 const READ=[
 {lv:"A2",t:"On Saturday, Ana gets up at eight. She eats bread and drinks coffee. Then she goes to the market with her mother. They buy fruit, rice and fish. In the afternoon, Ana plays video games with her cousin. At night, they watch a movie at home.",
  qs:[["What does Ana do first?",["She goes to the market","She gets up at eight","She plays video games"],1],["Who goes to the market with Ana?",["Her mother","Her cousin","Her friend"],0],["When does Ana play video games?",["In the morning","In the afternoon","At night"],1]]},
@@ -1030,10 +1035,10 @@ function viewExam(a){
   a.append(st);if(exam.sel)a.append(h("div",{class:"micbox"},h("button",{class:"btn pri full",onclick:()=>examNext(exam.sel===it.right?1:0)},"Próxima")));
   else if(!it._auto){it._auto=1;setTimeout(()=>{if(exam&&exam.items[exam.i]===it&&!exam.sel)sayVar(it.word)},350)}}
  else if(it.kind==="hear"){
-  st.append(h("div",{class:"ask"},"Ouça e escolha o significado"),h("div",{class:"round"},h("button",{"aria-label":"Ouvir",disabled:!!it.max&&it.plays>=it.max,onclick:()=>{if(it.max&&it.plays>=it.max)return;it.plays++;playHuman(it.it);if(it.max)render()}},"🔊"+(it.max?" "+it.plays+"/"+it.max:""))),h("div",{class:"note",style:"text-align:center"},it.max?"Como na prova oficial: o áudio toca no máximo duas vezes.":"Voz de uma pessoa de verdade. Pode ouvir de novo."));
+  st.append(h("div",{class:"ask"},"Ouça e escolha o significado"),h("div",{class:"round"},h("button",{"aria-label":"Ouvir",disabled:!!it.max&&it.plays>=it.max,onclick:()=>hearPlay(it)},"🔊"+(it.max?" "+it.plays+"/"+it.max:""))),h("div",{class:"note",style:"text-align:center"},it.max?"Como na prova oficial: o áudio toca no máximo duas vezes.":"Voz de uma pessoa de verdade. Pode ouvir de novo."));
   it.opts.forEach(o=>st.append(h("button",{class:"opt"+(exam.sel===o?" ok":(r?"":"")),onclick:()=>{exam.sel=o;render()}},o)));
   a.append(st);if(exam.sel)a.append(h("div",{class:"micbox"},h("div",{class:"note",style:"margin-bottom:6px"},"Era: “"+it.it.en+"”"),h("button",{class:"btn pri full",onclick:()=>examNext(exam.sel===it.right?1:0)},"Próxima")));
-  if(!exam.sel&&!it._auto){it._auto=1;setTimeout(()=>{if(exam&&exam.items[exam.i]===it&&!exam.sel){it.plays++;playHuman(it.it);if(it.max)render()}},350)}}
+  if(!exam.sel&&!it._auto){it._auto=1;setTimeout(()=>{if(exam&&exam.items[exam.i]===it&&!exam.sel)hearPlay(it)},350)}}
  else if(it.kind==="speak"){
   st.append(h("div",{class:"ask"},it.hum?"Ouça e repita logo em seguida, imitando o ritmo":"Leia em voz alta"),h("div",{class:"say"},it.c.en),h("div",{class:"ptsub"},it.c.pt),h("div",{class:"round"},h("button",{"aria-label":"Ouvir",onclick:()=>it.hum?playHuman(it.hum):say(it.c.en,false)},"🔊")));
   if(r)st.append(h("div",{class:"tip"},"Entendi: “"+r.heard+"” · "+Math.round(r.score*100)+"%"));
