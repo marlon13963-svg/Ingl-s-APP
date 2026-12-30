@@ -389,7 +389,7 @@ Object.assign(TIPS,{europe:"\"IU-rup\".",unless:"\"un-LÉSS\".",although:"\"ol-D
 
 /* ---------- estado e helpers ---------- */
 const DAY=864e5,LSK="ingles-marlon-v2",KS="gemini-key",MS="gemini-models-v3";
-let S={cards:{},xp:0,streak:0,last:"",words:{},days:{},passed:{},seen:{},newDay:null,placement:null,conv:{},exams:[]};
+let S={cards:{},xp:0,streak:0,last:"",words:{},days:{},passed:{},seen:{},newDay:null,placement:null,conv:{},exams:[],mins:0,dmin:{},inputMin:0,goalMin:30};
 try{const r=localStorage.getItem(LSK);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 function save(){try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}}
 function gk(){try{return localStorage.getItem(KS)||""}catch(e){return ""}}
@@ -400,7 +400,8 @@ const byId=id=>DECK.find(c=>c.id===id);
 function dstr(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function today(){return dstr(new Date())}
 function paintStats(){$("#st-streak").textContent="🔥 "+S.streak;$("#st-xp").textContent="⭐ "+S.xp}
-function bump(){const t=today();if(S.last!==t){S.streak=S.last===dstr(new Date(Date.now()-DAY))?S.streak+1:1;S.last=t}S.days[t]=(S.days[t]||0)+1;paintStats()}
+function addMin(m){const t=today();S.mins=(S.mins||0)+m;S.dmin=S.dmin||{};S.dmin[t]=(S.dmin[t]||0)+m}
+function bump(){addMin(0.4);const t=today();if(S.last!==t){S.streak=S.last===dstr(new Date(Date.now()-DAY))?S.streak+1:1;S.last=t}S.days[t]=(S.days[t]||0)+1;paintStats()}
 let toastT=0;
 function toast(m){let t=$("#toast");if(!t){t=h("div",{class:"toast",id:"toast"});document.body.append(t)}t.textContent=m;t.style.display="block";clearTimeout(toastT);toastT=setTimeout(()=>t.style.display="none",4500)}
 /* ---------- voz: saída ---------- */
@@ -499,6 +500,7 @@ function render(){
  else if(!micOK&&!inLesson)b.append(h("div",{class:"banner"},"O microfone está bloqueado. Toque no cadeado ao lado do endereço e permita o microfone para este site."));
  if(tab==="treino"){sess?viewLesson(a):exam?viewExam(a):viewHome(a)}else if(tab==="prof")viewProf(a);else if(tab==="lab")viewLab(a);else viewProg(a);
  window.scrollTo(0,0)}
+const FREQ=["the", "be", "to", "of", "and", "a", "in", "that", "have", "I", "it", "for", "not", "on", "with", "he", "as", "you", "do", "at", "this", "but", "his", "by", "from", "they", "we", "say", "her", "she", "or", "an", "will", "my", "one", "all", "would", "there", "their", "what", "so", "up", "out", "if", "about", "who", "get", "which", "go", "me", "when", "make", "can", "like", "time", "no", "just", "him", "know", "take", "people", "into", "year", "your", "good", "some", "could", "them", "see", "other", "than", "then", "now", "look", "only", "come", "its", "over", "think", "also", "back", "after", "use", "two", "how", "our", "work", "first", "well", "way", "even", "new", "want", "because", "any", "these", "give", "day", "most", "us", "is", "are", "was", "were", "been", "has", "had", "did", "does", "am", "said", "made", "going", "thing", "need", "feel", "try", "ask", "tell", "call", "find", "put", "mean", "keep", "let", "begin", "seem", "help", "talk", "turn", "start", "show", "hear", "play", "run", "move", "live", "believe", "bring", "happen", "write", "sit", "stand", "lose", "pay", "meet", "include", "continue", "set", "learn", "change", "lead", "understand", "watch", "follow", "stop", "create", "speak", "read", "allow", "add", "spend", "grow", "open", "walk", "win", "offer", "remember", "love", "consider", "appear", "buy", "wait", "serve", "send", "expect", "build", "stay", "fall", "cut", "reach", "remain", "many", "much", "more", "very", "too", "here", "where", "why", "still", "never", "always", "again", "down", "off", "home", "long", "great", "little", "old", "big", "right", "small", "large", "next", "early", "young", "important", "few", "bad", "same", "able", "man", "woman", "child", "world", "life", "hand", "part", "place", "case", "week", "company", "system", "question", "number", "night", "point", "water", "room", "mother", "area", "money", "story", "fact", "month", "lot", "study", "book", "eye", "job", "word", "business", "side", "kind", "head", "house", "service", "friend", "father", "power", "hour", "game", "line", "end", "car", "city", "name", "team", "minute", "idea", "body", "information", "face", "level", "door", "health", "person", "art", "war", "history", "party", "result", "morning", "reason", "moment", "air", "teacher"];
 /* ---------- progressão: níveis, desbloqueio, fila do dia ---------- */
 const NEWMAX=6;
 const lvUnits=lv=>UNITS.filter(u=>u.lv===lv);
@@ -516,33 +518,37 @@ function buildQueue(){const now=Date.now();
  const quota=newQuota(),fresh=[];
  for(const u of UNITS){if(fresh.length>=quota)break;if(!unitUnlocked(u.th))continue;DECK.filter(c=>c.th===u.th&&!S.cards[c.id]).forEach(c=>{if(fresh.length<quota)fresh.push(c.id)})}
  return{due,fresh,all:shuffle(due.concat(fresh))}}
-function unitQueue(th){const now=Date.now(),cs=DECK.filter(c=>c.th===th);
- return cs.filter(c=>S.cards[c.id]&&S.cards[c.id].due<=now).map(c=>c.id).concat(cs.filter(c=>!S.cards[c.id]).map(c=>c.id),cs.filter(c=>S.cards[c.id]&&S.cards[c.id].due>now).map(c=>c.id)).slice(0,6)}
+function unitQueue(th){const now=Date.now(),cs=DECK.filter(c=>c.th===th),q=newQuota();
+ return cs.filter(c=>S.cards[c.id]&&S.cards[c.id].due<=now).map(c=>c.id).concat(cs.filter(c=>!S.cards[c.id]).map(c=>c.id).slice(0,q)).slice(0,8)}
 function estLevel(){if(!S.placement&&!Object.keys(S.cards).length)return null;let k=-1;LEVELS.forEach((L,i)=>{if(S.passed[L.id]||frac(lvCards(L.id),learnedF)>=0.7)k=i});return k<0?"A2.1 (começando)":(k===LEVELS.length-1?LEVELS[k].id+" concluído":"até "+LEVELS[k].id+" · agora em "+LEVELS[k+1].id)}
 /* ---------- início ---------- */
 let noteTh=null;
 function startLesson(ids,title,test){if(!ids.length)return;sess={queue:ids.slice(),i:0,res:[],xp0:S.xp,requeued:{},missed:{},done:false,title,first:{},cur:null,test:test||null,lvs:[]};render()}
 function startUnit(th){if(!unitUnlocked(th)){toast("Esta unidade abre quando você aprender 60% da anterior, ou passar no teste do nível.");return}
- if(!S.seen[th]){noteTh=th;render()}else startLesson(unitQueue(th),th)}
+ if(!S.seen[th]){noteTh=th;render()}else{const q=unitQueue(th);if(!q.length){toast("Nada para revisar nesta unidade hoje. As frases voltam no dia certo.");return}startLesson(q,th)}}
 function startCheckpoint(lv){const cs=lvCards(lv).filter(learnedF);if(cs.length<6){toast("Aprenda pelo menos 6 frases deste nível antes do teste.");return}
  startLesson(shuffle(cs).slice(0,10).map(c=>c.id),"Teste "+lv,{kind:"checkpoint",lv,pass:0.8})}
 function startPlacement(){const ids=[];LEVELS.forEach(L=>{shuffle(lvCards(L.id)).slice(0,3).forEach(c=>ids.push(c.id))});startLesson(ids,"Teste de nível",{kind:"placement",pass:2/3})}
 function viewNote(a){const u=UNIT(noteTh),cs=DECK.filter(c=>c.th===noteTh).slice(0,3);
  const c=h("div",{class:"card"},h("div",{class:"chip"},u.ic+" "+u.th+" · "+u.lv),h("h2",{style:"margin:4px 0 8px;font-size:22px"},"Antes de começar"),h("p",{},u.note));
  cs.forEach(x=>c.append(h("div",{class:"tip"},h("div",{class:"frow"},h("span",{},x.en),h("button",{class:"mini-s",onclick:()=>say(x.en,false),"aria-label":"Ouvir"},"🔊")))));
- a.append(c,h("button",{class:"btn pri full",onclick:()=>{const th=noteTh;S.seen[th]=1;save();noteTh=null;startLesson(unitQueue(th),th)}},"Entendi, começar"),
+ a.append(c,h("button",{class:"btn pri full",onclick:()=>{const th=noteTh;S.seen[th]=1;save();noteTh=null;{const q=unitQueue(th);if(!q.length){toast("Nada para revisar nesta unidade hoje.");render();return}startLesson(q,th)}}},"Entendi, começar"),
   h("div",{class:"row",style:"margin-top:10px"},h("button",{class:"btn sm",onclick:()=>{noteTh=null;render()}},"Voltar"),gk()?h("button",{class:"btn sm",onclick:()=>{const th=noteTh;noteTh=null;tab="prof";startMode("unit:"+th)}},"💬 Conversar sobre isso"):null))}
 function viewHome(a){
  if(noteTh)return viewNote(a);
- const q=buildQueue(),done=S.days[today()]||0,hr=new Date().getHours(),hi=hr<12?"Bom dia":hr<18?"Boa tarde":"Boa noite",nx=nextUnit();
+ const q=buildQueue(),done=Math.round((S.dmin&&S.dmin[today()])||0),hr=new Date().getHours(),hi=hr<12?"Bom dia":hr<18?"Boa tarde":"Boa noite",nx=nextUnit();
  const title=q.all.length?(q.due.length?q.due.length+" revisão"+(q.due.length>1?"ões":"")+(q.fresh.length?" + "+q.fresh.length+" novas":""):q.fresh.length+" frases novas"):"Meta do dia em dia";
- a.append(h("div",{class:"hero"},ring(done/GOAL,92,String(Math.min(done,99)),"de "+GOAL),
+ a.append(h("div",{class:"hero"},ring(done/(S.goalMin||30),92,String(Math.min(done,999)),"de "+(S.goalMin||30)+" min"),
   h("div",{class:"t"},h("div",{class:"k"},hi+", Marlon"),h("h2",{},title),
    h("p",{},q.all.length?(nx?"Tema atual: "+nx.th+". ":"")+"Uns "+Math.max(3,Math.round(q.all.length*0.8))+" min.":"Converse com a Teacher para praticar mais."),
    q.all.length?h("button",{class:"btn pri",onclick:()=>startLesson(q.all,"Treino de hoje")},"Começar"):h("button",{class:"btn pri",onclick:()=>{tab="prof";render()}},"Falar com a Teacher"))));
  if(!S.placement)a.append(h("div",{class:"card"},h("b",{},"🎯 Qual é o meu nível?"),h("p",{class:"note"},"Teste de 12 perguntas, uns 3 minutos. Ele mostra por onde começar e libera os níveis que você já domina."),h("button",{class:"btn sm pri",onclick:startPlacement},"Fazer o teste de nível")));
  else{const el=estLevel();a.append(h("p",{class:"note"},"Seu nível: "+(el||"–")+" · ",h("span",{class:"link",style:"display:inline;padding:0;cursor:pointer",role:"button",onclick:startPlacement},"refazer teste de nível")))}
- a.append(h("div",{class:"card"},h("b",{},"📋 Prova completa"),h("p",{class:"note"},"No estilo das provas oficiais: leitura, uso da língua, escuta e fala. ~15 min. Estima seu nível na escala A1 a C2."+(S.exams&&S.exams.length?" Última: "+S.exams[S.exams.length-1].est+".":"")),h("div",{class:"row"},h("button",{class:"btn sm pri",onclick:()=>startExam("full")},"Fazer a prova"),h("button",{class:"btn sm",onclick:()=>startExam("hear")},"🎧 Escuta com voz humana"),h("button",{class:"btn sm",onclick:()=>startExam("pairs")},"👂 Treino de sons"))));
+ a.append(h("div",{class:"card"},h("b",{},"📋 Prova completa"),h("p",{class:"note"},"No estilo das provas oficiais: leitura, uso da língua, escuta e fala. ~15 min. Estima seu nível na escala A1 a C2."+(S.exams&&S.exams.length?" Última: "+S.exams[S.exams.length-1].est+".":"")),h("div",{class:"row"},h("button",{class:"btn sm pri",onclick:()=>startExam("full")},"Fazer a prova"),h("button",{class:"btn sm",onclick:()=>startExam("hear")},"🎧 Escuta com voz humana"),h("button",{class:"btn sm",onclick:()=>startExam("pairs")},"👂 Treino de sons"),h("button",{class:"btn sm",onclick:()=>startExam("shadow")},"🗣️ Shadowing"))));
+ a.append(h("div",{class:"card"},h("b",{},"📺 Ouvir inglês de verdade (fora do app)"),h("p",{class:"note"},"Vídeos e áudios curtos com legenda em inglês ajudam escuta e vocabulário. Escolha algo que você gosta. Quando terminar, registre os minutos."),
+ h("div",{class:"row"},h("a",{class:"btn sm",href:"https://learningenglish.voanews.com/",target:"_blank",rel:"noopener"},"VOA Learning English"),h("a",{class:"btn sm",href:"https://www.youtube.com/voalearningenglish",target:"_blank",rel:"noopener"},"Vídeos no YouTube")),
+ h("div",{class:"row",style:"margin-top:8px"},...[10,20,30].map(m=>h("button",{class:"btn sm",onclick:()=>{S.inputMin=(S.inputMin||0)+m;addMin(m);bump();save();toast("+"+m+" min de escuta registrados.");render()}},"+"+m+" min assisti")))));
+ a.append(h("div",{class:"row",style:"align-items:center;margin:6px 0"},h("span",{class:"note"},"Meta de hoje: "+(S.goalMin||30)+" min"),h("button",{class:"btn sm","aria-label":"Diminuir meta",onclick:()=>{S.goalMin=Math.max(5,(S.goalMin||30)-5);save();render()}},"−5"),h("button",{class:"btn sm","aria-label":"Aumentar meta",onclick:()=>{S.goalMin=Math.min(120,(S.goalMin||30)+5);save();render()}},"+5")));
  LEVELS.forEach((L,li)=>{const unl=levelUnlocked(li),cs=lvCards(L.id),got=cs.filter(learnedF).length;
   a.append(h("h3",{class:"sec"},L.id+" · "+L.name.split(" · ")[1]+(S.passed[L.id]?" ✓":"")),h("div",{class:"mini",style:"margin:-4px 0 10px"},h("i",{style:"width:"+Math.round(got/cs.length*100)+"%"})));
   const grid=h("div",{class:"units"});
@@ -571,7 +577,7 @@ function pickType(c){
  let t=pool[Math.floor(Math.random()*pool.length)];if(!micOK&&t==="recall")t="build";return t}
 function otherWords(c,n,len){const mine=c.en.split(/\s+/).map(stripW);const all=[];DECK.forEach(d=>{if(d.id!==c.id)d.en.split(/\s+/).forEach(w=>{const s=stripW(w);if(s.length>=3&&!mine.includes(s))all.push(w.replace(/[.,!?]/g,""))})});
  const u=[...new Set(all)];const near=len?u.filter(w=>Math.abs(w.length-len)<=2):u;return shuffle(near.length>=n?near:u).slice(0,n)}
-function setCard(){const c=byId(sess.queue[sess.i]),type=pickType(c);
+function setCard(){const c=byId(Math.abs(sess.queue[sess.i])),type=pickType(c);
  const q={c,type,res:null,tries:0,best:null,shown:false,sel:[],typed:"",pick:null};
  if(type==="build"){const ws=c.en.split(/\s+/);q.bank=shuffle(ws.map((w,i)=>({w,i})).concat(otherWords(c,2).map((w,i)=>({w,i:100+i}))))}
  if(type==="cloze"||type==="typecloze"){const ws=c.en.split(/\s+/),cand=ws.map((w,i)=>[w,i]).filter(([w])=>stripW(w).length>=4);const pickc=cand.length?cand[Math.floor(Math.random()*cand.length)]:[ws[ws.length-1],ws.length-1];
@@ -664,10 +670,13 @@ function sheetFor(q){const c=q.c,r=q.res,pct=Math.round(r.score*100),cls=pct>=90
  btns.append(h("button",{class:"btn pri",onclick:cont},"Continuar"));sh.append(btns);
  if(r.speak&&gk()&&!sess.test)sh.append(h("button",{class:"link",style:"font-size:13px;margin-top:6px",onclick:()=>{labIdx=c.id;tab="lab";render()}},"🎙️ Analisar com a IA (grava o áudio)"));
  return sh}
-function finishCard(c,score,g){const t=sess.test;
+function finishCard(c,score,g){const t=sess.test,rein=sess.queue[sess.i]<0;
  sess.res.push(score);
  if(t&&t.kind==="placement")sess.lvs.push(levelOfTh(c.th));
- else{grade(c.id,g);if(!t&&g==="again"&&!sess.requeued[c.id]){sess.requeued[c.id]=1;sess.queue.push(c.id)}}
+ else if(rein){addMin(0.4);S.xp+=1;if(g==="again"&&S.cards[c.id])S.cards[c.id].due=Math.min(S.cards[c.id].due,Date.now()+10*60e3);save()}
+ else{const isNew=!S.cards[c.id];grade(c.id,g);
+  if(!t&&isNew&&g!=="again"){[3,7,12].forEach(off=>sess.queue.splice(Math.min(sess.i+1+off,sess.queue.length),0,-c.id))}
+  if(!t&&g==="again"&&!sess.requeued[c.id]){sess.requeued[c.id]=1;sess.queue.push(c.id)}}
  sess.i++;sess.cur=null;
  if(sess.i>=sess.queue.length){sess.done=true;if(t)finalizeTest()}
  render()}
@@ -695,8 +704,8 @@ function viewSummary(a){
  a.append(h("button",{class:"btn pri full",onclick:()=>{sess=null;render()}},"Concluir"))}
 /* ---------- Teacher (Gemini, texto) ---------- */
 const SYS="Você é a Teacher de inglês do Marlon: brasileiro de Minas Gerais, designer gráfico (branding), nível A2 inicial, gosta de League of Legends, Minecraft, Overwatch, pudim, feijão tropeiro, Taylor Swift. Método: frases completas, produção ativa, correção firme e contextual (nunca elogie erro: mostre a versão certa), conversa realista. Ele pode falar por voz, então o texto pode vir de reconhecimento de fala: se uma palavra parece trocada por som parecido, aponte como possível erro de pronúncia. Responda SEMPRE neste formato exato:\nEN: (1 a 3 frases curtas em inglês simples, nível A2, terminando com uma pergunta ou tarefa)\nPT: (em português: se ele errou, escreva 'Você disse: ... → Melhor: ...' e uma dica curta; se acertou, diga o que ficou bom em uma linha. Máximo 3 linhas.)\nNão ensine xingamentos nem conteúdo sexual; se ele perguntar o significado de uma expressão que ouviu, explique o tom em português.";
-const MODES0={jake:"MODO: conversa realista. Você é Jake, um americano simpático conhecendo o Marlon num café. Faça um roleplay natural, sem interromper com explicações longas.",corrigir:"MODO: correção. Peça para ele escrever ou falar uma frase sobre o dia dele e corrija em detalhe.",gramatica:"MODO: mini-aula. Escolha UM ponto de gramática que um A2 erra (artigos, -ed, do/does, gonna, isn't) e ensine com 3 exemplos curtos e um exercício.",teste:"MODO: teste. Faça 5 perguntas, uma por vez, mistas (passado, presente, futuro, situação prática). Corrija cada resposta antes da próxima. Ao final, dê nota de 0 a 10 e os pontos fracos."};
-const MODECARDS=[["jake","☕","Conversar com o Jake","Papo livre por voz num café"],["corrigir","✏️","Corrigir minha frase","Fale sobre seu dia e receba correção"],["gramatica","📘","Mini-aula","Um ponto de gramática com exercício"],["teste","📝","Teste de 5 perguntas","Com nota e pontos fracos no final"]];
+const MODES0={jake:"MODO: conversa realista. Você é Jake, um americano simpático conhecendo o Marlon num café. Faça um roleplay natural, sem interromper com explicações longas.",corrigir:"MODO: correção. Peça para ele escrever ou falar uma frase sobre o dia dele e corrija em detalhe.",gramatica:"MODO: mini-aula. Escolha UM ponto de gramática que um A2 erra (artigos, -ed, do/does, gonna, isn't) e ensine com 3 exemplos curtos e um exercício.",escrita:"MODO: escrita guiada. Dê UMA tarefa de escrita curta e realista de nível A2/B1 (por exemplo, um e-mail ou mensagem de 30 a 50 palavras sobre trabalho de design, viagem ou rotina) e peça o texto. Quando ele enviar o texto: em EN escreva a versão corrigida e natural do texto dele; em PT liste até 3 erros principais com a regra em uma linha cada (formato 'Você escreveu: ... → Melhor: ...'), dê notas de 0 a 10 para Tarefa, Vocabulário e Gramática, e termine propondo a próxima tarefa. Seja honesto e firme, sem inflar a nota.",teste:"MODO: teste. Faça 5 perguntas, uma por vez, mistas (passado, presente, futuro, situação prática). Corrija cada resposta antes da próxima. Ao final, dê nota de 0 a 10 e os pontos fracos."};
+const MODECARDS=[["jake","☕","Conversar com o Jake","Papo livre por voz num café"],["corrigir","✏️","Corrigir minha frase","Fale sobre seu dia e receba correção"],["gramatica","📘","Mini-aula","Um ponto de gramática com exercício"],["escrita","✍️","Escrita guiada","Escreva um texto curto e receba correção"],["teste","📝","Teste de 5 perguntas","Com nota e pontos fracos no final"]];
 const MODES=MODES0;
 let chat=[],busy=false,chatMode=null;
 function userTurns(){return chat.filter(m=>m.role==="user"&&!m.hidden).length}
@@ -710,7 +719,7 @@ function modeText(){
 function parseA(t){const m=t.match(/EN:\s*([\s\S]*?)\s*PT:\s*([\s\S]*)/i);return m?{en:m[1].trim(),pt:m[2].trim()}:{en:t.trim(),pt:""}}
 async function ask(){busy=true;render();
  try{const contents=chat.filter(m=>!m.err).map(m=>({role:m.role==="user"?"user":"model",parts:[{text:m.role==="user"?m.content:"EN: "+m.en+"\nPT: "+m.pt}]}));
-  const j=await gem((model,mode)=>JSON.stringify({system_instruction:{parts:[{text:SYS+"\n\n"+modeText()}]},contents,generationConfig:genCfg(model,mode,{temperature:0.7,maxOutputTokens:900})}));
+  const j=await gem((model,mode)=>JSON.stringify({system_instruction:{parts:[{text:SYS+"\n\n"+modeText()}]},contents,generationConfig:genCfg(model,mode,{temperature:0.7,maxOutputTokens:1400})}));
   const p=parseA(textOf(j));chat.push({role:"assistant",en:p.en,pt:p.pt});if(chatMode.startsWith("nivel:")){const lv=chatMode.slice(6),n=userTurns();S.conv[lv]=S.conv[lv]||{n:0};S.conv[lv].n=Math.max(S.conv[lv].n,Math.min(n,8));if(n>=8&&/APROVADO/.test(p.pt)&&!/AINDA N/i.test(p.pt))S.conv[lv].ok=true;if(n>=8)S.conv[lv].done=true}bump();S.xp+=3;save();busy=false;render();say(p.en,false)}
  catch(e){busy=false;chat.push({role:"assistant",en:"Sorry, something went wrong.",pt:e.message==="NOKEY"?"Salve a chave do Gemini primeiro.":e.message,err:true});render()}}
 function startMode(k){tab="prof";chatMode=k;chat=[{role:"user",content:"Comece agora.",hidden:true}];ask()}
@@ -726,9 +735,9 @@ function viewProf(a){
    if(!m.err)d.append(h("div",{class:"r"},h("button",{onclick:()=>say(m.en,false),"aria-label":"Ouvir"},"🔊"),h("button",{onclick:()=>say(m.en,true),"aria-label":"Ouvir devagar"},"🐢")));box.append(d)}}
  if(busy)box.append(h("div",{class:"msg a note"},"Teacher está pensando..."));
  if(chatMode&&chatMode.startsWith("nivel:"))box.append(h("div",{class:"note",style:"text-align:center"},"Conversa-teste · rodada "+Math.min(userTurns()+1,9)+" de 9"));a.append(box,h("button",{class:"link",style:"font-size:13px;color:var(--mut)",onclick:()=>{chat=[];render()}},"← Trocar de modo"));
- const inp=h("input",{id:"chat-in",placeholder:"Responda em inglês...",autocomplete:"off",autocapitalize:"sentences"});
+ const wr=chatMode==="escrita",inp=wr?h("textarea",{id:"chat-in",rows:"5",placeholder:"Escreva seu texto em inglês...",autocapitalize:"sentences"}):h("input",{id:"chat-in",placeholder:"Responda em inglês...",autocomplete:"off",autocapitalize:"sentences"});
  const sendIt=()=>{const v=inp.value.trim();if(!v||busy)return;chat.push({role:"user",content:v});inp.value="";ask()};
- inp.addEventListener("keydown",e=>{if(e.key==="Enter")sendIt()});
+ if(!wr)inp.addEventListener("keydown",e=>{if(e.key==="Enter")sendIt()});
  const mic=h("button",{class:"btn","aria-label":"Falar"},"🎤");
  mic.onclick=()=>{if(rec){stopRec();return}mic.classList.add("rec");listen(ev=>{if(ev.alts)inp.value=ev.alts[0];if(ev.err||ev.end){mic.classList.remove("rec");if(ev.err&&!micOK)render();else if(ev.end&&inp.value.trim())sendIt()}})};
  a.append(h("div",{class:"inbar"},h("div",{},micOK?mic:null,inp,h("button",{class:"btn pri",onclick:sendIt,disabled:busy},"➤"))));
@@ -779,6 +788,23 @@ async function labToggle(){
 function viewProg(a){
  const vals=Object.values(S.cards),learned=vals.filter(c=>c.reps>=1).length,solid=vals.filter(c=>c.int>=7).length,dueNow=vals.filter(c=>c.due<=Date.now()).length;
  a.append(h("div",{class:"kv"},h("div",{},h("b",{},learned+"/"+DECK.length),"aprendidas"),h("div",{},h("b",{},solid),"fixadas"),h("div",{},h("b",{},dueNow),"p/ revisar")));
+ {const hrs=((S.mins||0))/60,tgt=185;
+ a.append(h("h3",{class:"sec"},"Horas de estudo"));
+ a.append(h("div",{class:"card"},h("b",{},hrs.toFixed(1).replace(".",",")+" h registradas"),h("span",{class:"note"}," ("+((S.inputMin||0)/60).toFixed(1).replace(".",",")+" h de escuta fora do app)"),
+  h("div",{class:"mini"},h("i",{style:"width:"+Math.min(100,Math.round(hrs/tgt*100))+"%"})),
+  h("p",{class:"note",style:"margin-top:8px"},"Estimativa: passar de A2 para B1 pede cerca de 150 a 220 horas de estudo (A2 cerca de 180 a 200 h e B1 cerca de 350 a 400 h acumuladas, segundo o Cambridge English). Faltam em torno de "+Math.max(0,Math.round(tgt-hrs))+" h. É uma média e varia muito de pessoa para pessoa."),
+  h("p",{class:"note"},"Os minutos do app são uma estimativa (cerca de 25 segundos por exercício).")));
+ const sd={};DECK.forEach(c=>{if(S.cards[c.id]&&S.cards[c.id].reps>=1)c.en.split(/\s+/).forEach(w=>sd[stripW(w)]=1)});
+ const allw={};DECK.forEach(c=>c.en.split(/\s+/).forEach(w=>allw[stripW(w)]=1));
+ const fw=FREQ.map(stripW),got=fw.filter(w=>sd[w]).length,miss=fw.filter(w=>!allw[w]).slice(0,14);
+ a.append(h("h3",{class:"sec"},"Palavras mais comuns"));
+ a.append(h("div",{class:"card"},h("b",{},got+" de "+FREQ.length+" palavras muito comuns já vistas"),h("div",{class:"mini"},h("i",{style:"width:"+Math.round(got/FREQ.length*100)+"%"})),
+  h("p",{class:"note",style:"margin-top:8px"},"As palavras mais frequentes aparecem em quase todo texto e conversa. Lista aproximada, montada por mim a partir de palavras muito comuns do inglês, não uma lista oficial publicada."),
+  miss.length?h("p",{class:"note"},"Ainda sem frase no app: "+miss.join(", ")+"."):null));
+ const gm=S.goalMin||30,wk=[["Seg","Revisão do dia + 1 unidade nova"],["Ter","Escuta com voz humana + treino de sons"],["Qua","Revisão + conversa com a Teacher"],["Qui","Shadowing + unidade nova"],["Sex","Revisão + escrita guiada"],["Sáb","Teste do nível ou prova completa"],["Dom","Escuta fora do app (vídeo ou podcast)"]];
+ a.append(h("h3",{class:"sec"},"Plano da semana · "+gm+" min por dia"));
+ const pl=h("div",{class:"card"});wk.forEach(([d,t])=>pl.append(h("div",{class:"frow",style:"margin:4px 0"},h("b",{},d),h("span",{style:"text-align:right"},t))));
+ pl.append(h("p",{class:"note",style:"margin-top:8px"},"Sessões curtas e diárias funcionam melhor do que uma maratona. Ajuste a meta na tela inicial."));a.append(pl)}
  a.append(h("h3",{class:"sec"},"Seu nível"));
  const lc=h("div",{class:"card"},h("b",{},"Estimativa: "+(estLevel()||"faça o teste de nível")));
  LEVELS.forEach(L=>{const cs=lvCards(L.id),g=cs.filter(learnedF).length,f=cs.filter(solidF).length;lc.append(h("div",{style:"margin-top:8px"},h("div",{class:"frow"},h("b",{},L.id+(S.passed[L.id]?" ✓":"")),h("span",{class:"note"},g+"/"+cs.length+" aprendidas · "+f+" fixadas"+(S.conv[L.id]&&S.conv[L.id].ok?" · conversa ✓":""))),h("div",{class:"mini"},h("i",{style:"width:"+Math.round(g/cs.length*100)+"%"}))))});
@@ -805,7 +831,9 @@ const HUMAN=[
 [2548436,"You've got an hour.","Você tem uma hora.","A2"],[5915917,"You always seem to be tired.","Você parece estar sempre cansado.","B1"],[5541529,"We went to church every Sunday.","Nós íamos à igreja todo domingo.","B1"],
 [17488,"I would like you to come with me.","Eu gostaria que você viesse comigo.","B1"],[27547,"Study hard, and you'll succeed.","Estude muito e você terá sucesso.","B1"],[1696848,"What time do you take a bath in the evening?","A que horas você toma banho à noite?","B1"],
 [954681,"Why is eating too much salt bad for you?","Por que comer sal demais faz mal?","B1"],[5152834,"How many of the words on this list don't you know?","Quantas palavras desta lista você não conhece?","B1"],
-[4248324,"What does the doctor think is wrong?","O que o médico acha que está errado?","B1"],[3724781,"I've learned to trust them.","Aprendi a confiar neles.","B1"]
+[4248324,"What does the doctor think is wrong?","O que o médico acha que está errado?","B1"],[3724781,"I've learned to trust them.","Aprendi a confiar neles.","B1"],
+[261721,"I'm busy.","Estou ocupado.","A2"],[953585,"I really like you.","Eu realmente gosto de você.","A2"],[3152534,"That gives me an idea.","Isso me dá uma ideia.","A2"],[276955,"It's too expensive.","É muito caro.","A2"],[3154775,"There's nothing left to eat.","Não sobrou nada para comer.","A2"],[250028,"Give me the same, please.","Me dê o mesmo, por favor.","A2"],[2260,"Take good care of yourself.","Cuide-se bem.","A2"],[33057,"It only takes a few minutes.","Leva só uns minutos.","A2"],[2643395,"Don't go anywhere without me.","Não vá a lugar nenhum sem mim.","A2"],[3439516,"I handled it.","Eu lidei com isso.","A2"],[2249612,"Nobody called me.","Ninguém me ligou.","A2"],[1894608,"It's a little scary.","É um pouco assustador.","A2"],[2111525,"Start counting.","Comece a contar.","A2"],[30124,"Work slowly.","Trabalhe devagar.","A2"],[2262746,"I've only just arrived.","Acabei de chegar.","A2"],[2807631,"I ate a cheeseburger.","Eu comi um cheeseburger.","A2"],[5178387,"Let's remain calm.","Vamos ficar calmos.","A2"],[4494112,"That's probably a bad idea.","Provavelmente é uma má ideia.","A2"],[302100,"He wants a book to read.","Ele quer um livro para ler.","A2"],[878775,"Her dream is to visit Paris.","O sonho dela é visitar Paris.","A2"],[4488381,"We tried.","Nós tentamos.","A2"],[4499242,"What'll happen now?","O que vai acontecer agora?","A2"],[2033225,"Do you want to take a look?","Você quer dar uma olhada?","A2"],
+[3203751,"Let me tell you something about myself.","Deixe eu te contar uma coisa sobre mim.","B1"],[3732982,"People tend to like me.","As pessoas tendem a gostar de mim.","B1"],[3823529,"I don't want to interfere.","Não quero me intrometer.","B1"],[1503846,"Since I'm here, would you like to chat?","Já que estou aqui, você gostaria de conversar?","B1"],[5565250,"We need to fix this problem now.","Precisamos resolver este problema agora.","B1"],[3287138,"You've got nothing to be scared of.","Você não tem nada a temer.","B1"],[1140070,"May I ask you to help me with something?","Posso pedir sua ajuda com uma coisa?","B1"],[954064,"It wouldn't be too hard to design a new website for you.","Não seria muito difícil projetar um novo site para você.","B1"],[2011895,"I want this to be yours.","Quero que isso seja seu.","B1"],[1588648,"He never breaks promises.","Ele nunca quebra promessas.","B1"],[5183307,"I'm still not satisfied.","Ainda não estou satisfeito.","B1"],[886954,"She asked him for some money to buy a new dress.","Ela pediu dinheiro a ele para comprar um vestido novo.","B1"],[1324337,"I know it's wrong, but I'll do it anyway.","Sei que é errado, mas vou fazer mesmo assim.","B1"],[3142534,"Why is it out of the question?","Por que está fora de questão?","B1"],[1347073,"They got married on Christmas Eve.","Eles se casaram na véspera de Natal.","B1"],[2799533,"I can't stand the pain any more.","Não aguento mais a dor.","B1"],[4986501,"There are a few houses around.","Há algumas casas por perto.","B1"]
 ].map(([id,en,pt,lv])=>({id,en,pt,lv,url:"https://audio.tatoeba.org/sentences/eng/"+id+".mp3"}));
 let humanAudio=null;
 function playHuman(it){try{speechSynthesis.cancel()}catch(e){}try{if(humanAudio){humanAudio.pause()}}catch(e){}
@@ -829,21 +857,22 @@ const USE=[
 const OPEN=[["She ___ born in Brazil.",["was"],"A2"],["We have lunch ___ twelve o'clock.",["at"],"A2"],["Can I have a glass ___ water?",["of"],"A2"],["There isn't ___ milk in the fridge.",["any"],"A2"],["I'm interested ___ music.",["in"],"B1"],["He is good ___ drawing.",["at"],"B1"],["I have ___ been to Japan, but I want to go.",["never"],"B1"],["If you ___ hard, you will pass.",["work","study","try"],"B1"]];
 const PAIRS=[["ship","sheep"],["bit","beat"],["live","leave"],["full","fool"],["pull","pool"],["think","sink"],["three","tree"],["thank","tank"],["bad","bed"],["cat","cut"],["wet","vet"],["hat","hot"],["sit","seat"],["bat","bet"]];
 function sayVar(t){if(!("speechSynthesis" in window))return;loadVoices();const en=VOICES.filter(v=>/^en[-_]/i.test(v.lang));try{speechSynthesis.cancel()}catch(e){}
- const u=new SpeechSynthesisUtterance(t),v=en.length?en[Math.floor(Math.random()*en.length)]:null;if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";u.rate=0.8+Math.random()*0.2;u.pitch=en.length>1?1:0.8+Math.random()*0.4;setTimeout(()=>speechSynthesis.speak(u),80)}
+ const u=new SpeechSynthesisUtterance(t),v=en.length?en[Math.floor(Math.random()*en.length)]:null;if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";u.rate=0.8+Math.random()*0.2;u.pitch=0.8+Math.random()*0.4;setTimeout(()=>speechSynthesis.speak(u),80)}
 let exam=null;
 function startExam(kind){const items=[];
  const hs=(lv,n)=>shuffle(HUMAN.filter(x=>x.lv===lv)).slice(0,n);
- const hearItems=()=>{const pick=kind==="hear"?hs("A2",5).concat(hs("B1",5)):hs("A2",4).concat(hs("B1",4));return pick.map(x=>({sec:"Escuta",kind:"hear",it:x,lv:x.lv,opts:shuffle([x.pt].concat(shuffle(HUMAN.filter(y=>y.id!==x.id)).slice(0,2).map(y=>y.pt))),right:x.pt}))};
+ const hearItems=()=>{const mx=kind==="full"?2:0;const pick=kind==="hear"?hs("A2",5).concat(hs("B1",5)):hs("A2",4).concat(hs("B1",4));return pick.map(x=>({sec:"Escuta",kind:"hear",it:x,max:mx,plays:0,lv:x.lv,opts:shuffle([x.pt].concat(shuffle(HUMAN.filter(y=>y.id!==x.id)).slice(0,2).map(y=>y.pt))),right:x.pt}))};
  if(kind==="full"){
   READ.forEach(r=>r.qs.forEach(([q,o,a])=>items.push({sec:"Leitura",kind:"mc",text:r.t,q,opts:o,right:o[a],lv:r.lv})));
   USE.forEach(([q,o,a,lv])=>items.push({sec:"Uso da língua",kind:"mc",q,opts:o,right:o[a],lv}));
   OPEN.forEach(([q,ans,lv])=>items.push({sec:"Uso da língua",kind:"open",q,ans,lv}));
   hearItems().forEach(x=>items.push(x));
   if(micOK)shuffle(lvCards("A2.2")).slice(0,2).concat(shuffle(lvCards("B1.1")).slice(0,2)).forEach((c,i)=>items.push({sec:"Fala",kind:"speak",c,lv:i<2?"A2":"B1"}))}
- else if(kind==="pairs"){shuffle(PAIRS).concat(shuffle(PAIRS).slice(0,2)).forEach(p=>{const w=p[Math.floor(Math.random()*2)];items.push({sec:"Sons",kind:"pair",pair:p,word:w,lv:"A2",right:w,opts:shuffle(p)})})}
+ else if(kind==="shadow"){shuffle(HUMAN).slice(0,8).forEach(x=>items.push({sec:"Shadowing",kind:"speak",c:{en:x.en,pt:x.pt},hum:x,lv:x.lv}))}
+ else if(kind==="pairs"){shuffle(PAIRS).concat(shuffle(PAIRS).slice(0,2)).forEach(p=>{const w=p[Math.floor(Math.random()*2)];items.push({sec:"Sons",kind:"pair",pair:p,word:w,lv:"A2",right:w,opts:shuffle(p)})});shuffle(PAIRS).slice(0,8).forEach(p=>{const same=Math.random()<0.5,a=p[Math.floor(Math.random()*2)],b=same?a:(a===p[0]?p[1]:p[0]);items.push({sec:"Sons",kind:"same",a,b,right:same?"Iguais":"Diferentes",opts:["Iguais","Diferentes"],lv:"A2"})})}
  else hearItems().forEach(x=>items.push(x));
  exam={kind,items,i:0,out:[],res:null,sel:null,typed:""};render()}
-function examNext(score){const it=exam.items[exam.i];exam.out.push({sec:it.sec,lv:it.lv,score});exam.i++;exam.sel=null;exam.res=null;exam.typed="";if(exam.i>=exam.items.length)finishExam();render()}
+function examNext(score){addMin(0.4);const it=exam.items[exam.i];exam.out.push({sec:it.sec,lv:it.lv,score});exam.i++;exam.sel=null;exam.res=null;exam.typed="";if(exam.i>=exam.items.length)finishExam();render()}
 function finishExam(){const by={};exam.out.forEach(o=>{(by[o.sec]=by[o.sec]||[]).push(o)});
  const sk={};for(const k in by)sk[k]=by[k].reduce((s,o)=>s+o.score,0)/by[k].length;
  const lvp=lv=>{const xs=exam.out.filter(o=>o.lv===lv&&o.sec!=="Fala");return xs.length?xs.reduce((s,o)=>s+o.score,0)/xs.length:0};
@@ -852,8 +881,8 @@ function finishExam(){const by={};exam.out.forEach(o=>{(by[o.sec]=by[o.sec]||[])
  if(exam.kind==="full"){S.exams=(S.exams||[]).concat([{t:Date.now(),sk,est:exam.est}]).slice(-10);S.xp+=40;save()}exam.done=true}
 function viewExam(a){
  if(exam.done){const e=exam;
-  const c=h("div",{class:"sum"},e.kind==="full"?h("h2",{style:"margin-top:0"},"Seu resultado: "+e.est):h("h2",{style:"margin-top:0"},e.kind==="pairs"?"Treino de sons concluído":"Escuta concluída"),
-   h("p",{class:"note"},e.kind==="full"?"Estimativa na escala europeia (A1 a C2), feita com provas no estilo das oficiais, mas com conteúdo próprio. Não vale como certificado.":(e.kind==="pairs"?"Treino de sons com vozes diferentes do seu celular.":"Treino de escuta com vozes de pessoas de verdade.")));
+  const c=h("div",{class:"sum"},e.kind==="full"?h("h2",{style:"margin-top:0"},"Seu resultado: "+e.est):h("h2",{style:"margin-top:0"},e.kind==="pairs"?"Treino de sons concluído":e.kind==="shadow"?"Shadowing concluído":"Escuta concluída"),
+   h("p",{class:"note"},e.kind==="full"?"Estimativa na escala europeia (A1 a C2), feita com provas no estilo das oficiais, mas com conteúdo próprio. Não vale como certificado.":(e.kind==="pairs"?"Treino de sons com vozes diferentes do seu celular.":e.kind==="shadow"?"Repetir logo depois de uma voz humana treina ritmo e entonação. A nota é do reconhecimento de voz do Chrome.":"Treino de escuta com vozes de pessoas de verdade.")));
   const bars=h("div",{class:"card",style:"text-align:left"});
   Object.entries(e.sk).forEach(([k,v])=>bars.append(h("div",{style:"margin:6px 0"},h("div",{class:"frow"},h("b",{},k),h("span",{class:"note"},Math.round(v*100)+"%")),h("div",{class:"mini"},h("i",{style:"width:"+Math.round(v*100)+"%"})))));
   if(e.kind==="full")bars.append(h("p",{class:"note",style:"margin-top:8px"},"Itens de nível A2: "+Math.round(e.a2*100)+"% · itens de nível B1: "+Math.round(e.b1*100)+"%. Refaça a prova depois de algumas semanas para ver a evolução."));
@@ -862,7 +891,7 @@ function viewExam(a){
    h("button",{class:"btn pri full",style:"margin-top:10px",onclick:()=>{exam=null;render()}},"Concluir"));return}
  const it=exam.items[exam.i],r=exam.res;
  a.append(h("div",{class:"ltop"},h("button",{class:"x","aria-label":"Sair",onclick:()=>{if(confirm("Sair da prova? O progresso dela será perdido.")){exam=null;stopRec();render()}}},"✕"),h("div",{class:"pbar"},h("i",{style:"width:"+Math.round(exam.i/exam.items.length*100)+"%"})),h("span",{class:"cnt"},(exam.i+1)+"/"+exam.items.length)));
- const st=h("div",{class:"stage"});st.append(h("div",{class:"chip"},(exam.kind==="full"?"📋 Prova · ":exam.kind==="pairs"?"👂 ":"🎧 ")+it.sec));
+ const st=h("div",{class:"stage"});st.append(h("div",{class:"chip"},(exam.kind==="full"?"📋 Prova · ":exam.kind==="pairs"?"👂 ":exam.kind==="shadow"?"🗣️ ":"🎧 ")+it.sec));
  if(it.kind==="mc"){
   if(it.text)st.append(h("div",{class:"tip",style:"font-size:16px;line-height:1.6"},it.text));
   st.append(h("div",{class:"ask"},it.q));
@@ -872,18 +901,23 @@ function viewExam(a){
   st.append(h("div",{class:"ask"},"Escreva a palavra que falta"),h("div",{class:"say",style:"font-size:22px"},it.q));
   const inp=h("input",{class:"dict",placeholder:"Digite a palavra",autocomplete:"off",autocapitalize:"off",spellcheck:"false",value:exam.typed});inp.addEventListener("input",()=>{exam.typed=inp.value;const b=$("#nx");if(b)b.disabled=!inp.value.trim()});
   st.append(inp);a.append(st,h("div",{class:"micbox"},h("button",{class:"btn pri full",id:"nx",disabled:!exam.typed.trim(),onclick:()=>examNext(it.ans.includes(stripW(exam.typed))?1:0)},"Próxima")))}
+ else if(it.kind==="same"){
+  st.append(h("div",{class:"ask"},"As duas palavras são iguais ou diferentes?"),h("div",{class:"round"},h("button",{"aria-label":"Ouvir",onclick:()=>{sayVar(it.a);setTimeout(()=>sayVar(it.b),1000)}},"🔊")),h("div",{class:"note",style:"text-align:center"},"Duas vozes diferentes falam as palavras, uma depois da outra."));
+  it.opts.forEach(o=>st.append(h("button",{class:"opt"+(exam.sel?(o===it.right?" ok":(o===exam.sel?" no":"")):""),disabled:!!exam.sel,onclick:()=>{exam.sel=o;render()}},o)));
+  a.append(st);if(exam.sel)a.append(h("div",{class:"micbox"},h("div",{class:"note",style:"margin-bottom:6px"},"Eram: “"+it.a+"” e “"+it.b+"”"),h("button",{class:"btn pri full",onclick:()=>examNext(exam.sel===it.right?1:0)},"Próxima")));
+  else if(!it._auto){it._auto=1;setTimeout(()=>{if(exam&&exam.items[exam.i]===it&&!exam.sel){sayVar(it.a);setTimeout(()=>sayVar(it.b),1000)}},350)}}
  else if(it.kind==="pair"){
   st.append(h("div",{class:"ask"},"Qual palavra você ouviu?"),h("div",{class:"round"},h("button",{"aria-label":"Ouvir",onclick:()=>sayVar(it.word)},"🔊")),h("div",{class:"note",style:"text-align:center"},"Cada vez uma voz diferente do seu celular. Isso treina o ouvido."));
   it.opts.forEach(o=>st.append(h("button",{class:"opt"+(exam.sel?(o===it.right?" ok":(o===exam.sel?" no":"")):""),disabled:!!exam.sel,onclick:()=>{exam.sel=o;render();sayVar(it.pair[0]);setTimeout(()=>sayVar(it.pair[1]),900)}},o)));
   a.append(st);if(exam.sel)a.append(h("div",{class:"micbox"},h("button",{class:"btn pri full",onclick:()=>examNext(exam.sel===it.right?1:0)},"Próxima")));
   else if(!it._auto){it._auto=1;setTimeout(()=>{if(exam&&exam.items[exam.i]===it&&!exam.sel)sayVar(it.word)},350)}}
  else if(it.kind==="hear"){
-  st.append(h("div",{class:"ask"},"Ouça e escolha o significado"),h("div",{class:"round"},h("button",{"aria-label":"Ouvir",onclick:()=>playHuman(it.it)},"🔊")),h("div",{class:"note",style:"text-align:center"},"Voz de uma pessoa de verdade. Pode ouvir de novo."));
+  st.append(h("div",{class:"ask"},"Ouça e escolha o significado"),h("div",{class:"round"},h("button",{"aria-label":"Ouvir",disabled:!!it.max&&it.plays>=it.max,onclick:()=>{if(it.max&&it.plays>=it.max)return;it.plays++;playHuman(it.it);if(it.max)render()}},"🔊"+(it.max?" "+it.plays+"/"+it.max:""))),h("div",{class:"note",style:"text-align:center"},it.max?"Como na prova oficial: o áudio toca no máximo duas vezes.":"Voz de uma pessoa de verdade. Pode ouvir de novo."));
   it.opts.forEach(o=>st.append(h("button",{class:"opt"+(exam.sel===o?" ok":(r?"":"")),onclick:()=>{exam.sel=o;render()}},o)));
   a.append(st);if(exam.sel)a.append(h("div",{class:"micbox"},h("div",{class:"note",style:"margin-bottom:6px"},"Era: “"+it.it.en+"”"),h("button",{class:"btn pri full",onclick:()=>examNext(exam.sel===it.right?1:0)},"Próxima")));
-  if(!exam.sel&&!it._auto){it._auto=1;setTimeout(()=>{if(exam&&exam.items[exam.i]===it&&!exam.sel)playHuman(it.it)},350)}}
+  if(!exam.sel&&!it._auto){it._auto=1;setTimeout(()=>{if(exam&&exam.items[exam.i]===it&&!exam.sel){it.plays++;playHuman(it.it);if(it.max)render()}},350)}}
  else if(it.kind==="speak"){
-  st.append(h("div",{class:"ask"},"Leia em voz alta"),h("div",{class:"say"},it.c.en),h("div",{class:"ptsub"},it.c.pt),h("div",{class:"round"},h("button",{onclick:()=>say(it.c.en,false)},"🔊")));
+  st.append(h("div",{class:"ask"},it.hum?"Ouça e repita logo em seguida, imitando o ritmo":"Leia em voz alta"),h("div",{class:"say"},it.c.en),h("div",{class:"ptsub"},it.c.pt),h("div",{class:"round"},h("button",{"aria-label":"Ouvir",onclick:()=>it.hum?playHuman(it.hum):say(it.c.en,false)},"🔊")));
   if(r)st.append(h("div",{class:"tip"},"Entendi: “"+r.heard+"” · "+Math.round(r.score*100)+"%"));
   a.append(st);const box=h("div",{class:"micbox"});
   if(!r){const lab=h("div",{class:"miclabel"},"Toque e fale"),btn=h("button",{class:"mic","aria-label":"Falar"},"🎤");let on=false,last=null;
