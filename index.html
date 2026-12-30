@@ -407,15 +407,21 @@ function toast(m){let t=$("#toast");if(!t){t=h("div",{class:"toast",id:"toast"})
 let VOICES=[];
 function loadVoices(){try{VOICES=speechSynthesis.getVoices()||[]}catch(e){VOICES=[]}}
 try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
+let sayTok=0;
 function say(text,slow){
  if(!("speechSynthesis" in window)){toast("Este navegador não tem voz para ouvir a frase.");return}
  loadVoices();const en=VOICES.filter(v=>/^en[-_]/i.test(v.lang));
  if(VOICES.length&&!en.length){toast("Seu celular não tem voz em inglês. Em Configurações > Saída de texto para voz, baixe o inglês.");return}
- try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(text);const v=en.find(x=>/en[-_]US/i.test(x.lang))||en[0];
-  if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";u.rate=slow?0.7:0.95;
-  u.onerror=e=>toast("Não consegui tocar a voz ("+(e.error||"erro")+"). Confira o volume.");
-  setTimeout(()=>speechSynthesis.speak(u),60)}catch(e){toast("Não consegui tocar a voz.")}}
+ const tok=++sayTok,v=en.find(x=>/en[-_]US/i.test(x.lang))||en[0];
+ const mk=(t,rate,last)=>{const u=new SpeechSynthesisUtterance(t);if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";u.rate=rate;
+  u.onerror=e=>{const er=e&&e.error;if(er==="interrupted"||er==="canceled"||tok!==sayTok)return;toast("Não consegui tocar a voz ("+(er||"erro")+"). Confira o volume.")};return u};
+ try{speechSynthesis.cancel();
+  // devagar: palavra por palavra, com pausa entre elas (o celular costuma ignorar o rate baixo)
+  const words=slow?text.split(/\s+/).filter(Boolean):[];
+  setTimeout(()=>{if(tok!==sayTok)return;
+   if(slow&&words.length>1){const next=i=>{if(tok!==sayTok||i>=words.length)return;const u=mk(words[i],0.6);u.onend=()=>setTimeout(()=>next(i+1),380);const oe=u.onerror;u.onerror=e=>{oe(e);if(tok===sayTok)setTimeout(()=>next(i+1),380)};speechSynthesis.speak(u)};next(0)}
+   else speechSynthesis.speak(mk(text,slow?0.55:0.95))},120)}
+ catch(e){toast("Não consegui tocar a voz.")}}
 /* ---------- voz: entrada (reconhecimento do Chrome) ---------- */
 const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
 let micOK=!!SRC,rec=null;
@@ -659,7 +665,7 @@ function finalizeTest(){const t=sess.test,r=sess.res;
 function viewTestSummary(a){const t=sess.test;
  if(t.kind==="checkpoint"){a.append(h("div",{class:"sum"},ring(t.avg,130,Math.round(t.avg*100)+"%","acertos"),h("h2",{},t.passed?"Nível "+t.lv+" concluído! 🎉":"Quase! Ainda não passou"),
   h("p",{class:"note"},t.passed?"Você passou de 80%. O próximo nível está liberado e você ganhou 30 XP.":"Precisa de 80%. Revise as frases que voltaram e tente de novo mais tarde.")))}
- else{const up=t.up,msg=up===0?"Comece pelo A2.1":(up>=LEVELS.length?"Você foi muito bem em todos os níveis do app. Siga a trilha e treine conversa":"Você domina até "+LEVELS[up-1].id+". Comece em "+LEVELS[up].id);
+ else{const up=t.up,msg=up===0?"Comece pelo A2.1":(up>=LEVELS.length?"Você domina todo o conteúdo do app":"Você domina até "+LEVELS[up-1].id+". Comece em "+LEVELS[up].id);
   const c=h("div",{class:"sum"},h("h2",{style:"margin-top:0"},msg),h("p",{class:"note"},"Estimativa feita com o conteúdo do app. Não é um certificado oficial."));
   const bars=h("div",{class:"card",style:"text-align:left"});LEVELS.forEach((L,i)=>bars.append(h("div",{style:"margin:6px 0"},h("div",{class:"frow"},h("b",{},L.id),h("span",{class:"note"},Math.round(t.per[i]*100)+"%")),h("div",{class:"mini"},h("i",{style:"width:"+Math.round(t.per[i]*100)+"%"})))));
   a.append(c,bars)}
@@ -777,4 +783,4 @@ function viewProg(a){
  a.append(h("h3",{class:"sec"},"Configurações"),keyCard(render));
  a.append(h("p",{class:"note"},"O reconhecimento de voz mostra se o que você disse foi entendido, mas não mede o sotaque som a som. Só a análise por IA escuta o áudio."))}
 render();
-</script></script></body></html>
+</script></script></script></body></html>
