@@ -88,24 +88,39 @@ function wav16(buf){const sr=16000,len=Math.floor(buf.duration*sr);
   W(0,"RIFF");v.setUint32(4,36+d.length*2,true);W(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);W(36,"data");v.setUint32(40,d.length*2,true);
   for(let i=0;i<d.length;i++){const x=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true)}
   let bin="";const u=new Uint8Array(b);for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(bin)})}
-async function pickModel(key){let m="";try{m=localStorage.getItem(MS)||""}catch(e){}if(m)return m;
+async function listModels(key){
+ let c=null;try{c=JSON.parse(localStorage.getItem(MS)||"null")}catch(e){}
+ if(c&&c.list&&c.list.length&&Date.now()-c.t<6*3600e3)return c.list;
  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",{headers:{"x-goog-api-key":key}});
  if(!r.ok)throw new Error("Não consegui listar os modelos ("+r.status+"). Confira a chave.");
- const j=await r.json();const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")&&/flash/i.test(x.name)&&!/(lite|image|tts|live|thinking|preview-tts|audio|embedding|exp)/i.test(x.name));
+ const j=await r.json();
+ const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")&&/flash/i.test(x.name)&&!/(lite|image|tts|live|thinking|audio|embedding|exp|robotics|computer)/i.test(x.name)).map(x=>x.name.replace("models/",""));
  const ver=n=>{const t=n.match(/gemini-(\d+(?:\.\d+)?)/);return t?parseFloat(t[1]):0};
- ok.sort((a,b)=>ver(b.name)-ver(a.name)||(/preview/.test(a.name)?1:0)-(/preview/.test(b.name)?1:0));
+ const pre=n=>/preview/i.test(n)?1:0;
+ /* primeiro os estáveis (sem preview), do mais novo ao mais antigo; depois os preview */
+ ok.sort((a,b)=>pre(a)-pre(b)||ver(b)-ver(a));
  if(!ok.length)throw new Error("Nenhum modelo Flash disponível para essa chave.");
- m=ok[0].name.replace("models/","");try{localStorage.setItem(MS,m)}catch(e){}return m}
+ try{localStorage.setItem(MS,JSON.stringify({t:Date.now(),list:ok}))}catch(e){}
+ return ok}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function analyze(b64,text){const key=k();if(!key)throw new Error("Salve a sua chave do Gemini primeiro.");
- const model=await pickModel(key);
+ const models=await listModels(key);
  const prompt="Você é uma professora de pronúncia de inglês americano. O aluno é brasileiro (Minas Gerais), nível A2. Ele deveria dizer exatamente esta frase: \""+text+"\". Escute o áudio e compare com a frase. Seja honesta e firme, sem inflar a nota: aponte o que realmente soou errado (por exemplo th virando t ou f, -ed final, vogais, contrações, ritmo). Se o áudio estiver vazio, com ruído ou sem a frase, diga isso e dê nota 0. Responda SOMENTE em JSON com este formato: {\"nota\":0-100,\"entendi\":\"o que você ouviu, em inglês\",\"palavras\":[{\"palavra\":\"...\",\"ok\":true|false,\"problema\":\"em português, curto, só se ok=false\",\"dica\":\"em português: como mover a boca/língua, só se ok=false\"}],\"resumo\":\"1 a 2 frases em português com o principal ponto a melhorar\"}. A lista palavras deve ter todas as palavras da frase, na ordem.";
- const body={contents:[{parts:[{text:prompt},{inline_data:{mime_type:"audio/wav",data:b64}}]}],generationConfig:{responseMimeType:"application/json",temperature:0.2}};
- const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
- if(r.status===429)throw new Error("Limite gratuito atingido por agora. Espere um minuto e tente de novo.");
- if(r.status===400||r.status===403)throw new Error("O Google recusou a chave ou o pedido ("+r.status+"). Confira se a chave está certa.");
- if(!r.ok){try{localStorage.removeItem(MS)}catch(e){}throw new Error("Erro do Google ("+r.status+"). Tente de novo.")}
- const j=await r.json();const t=(((j.candidates||[])[0]||{}).content||{}).parts;const raw=(t||[]).map(p=>p.text||"").join("");
- try{return JSON.parse(raw.replace(/^```json\s*|```$/g,""))}catch(e){throw new Error("A resposta veio num formato estranho. Grave de novo.")}}
+ const body=JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:"audio/wav",data:b64}}]}],generationConfig:{responseMimeType:"application/json",temperature:0.2}});
+ const tried=[];let bad=false;
+ for(const model of models.slice(0,4)){
+  $("lab").textContent="Analisando com "+model+"...";
+  let r;
+  try{r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body})}
+  catch(e){tried.push(model+": sem rede");continue}
+  if(r.status===503||r.status===500){await sleep(1500);try{r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body})}catch(e){}}
+  if(r.ok){const j=await r.json();const t=(((j.candidates||[])[0]||{}).content||{}).parts;const raw=(t||[]).map(p=>p.text||"").join("");
+   try{const o=JSON.parse(raw.replace(/^```json\s*|```$/g,""));o._model=model;return o}catch(e){tried.push(model+": resposta estranha");continue}}
+  tried.push(model+": "+r.status);
+  if(r.status===403||r.status===401){bad=true;break}
+ }
+ if(bad)throw new Error("O Google recusou a chave (403). Confira se ela está certa e é do AI Studio.");
+ throw new Error("Os modelos do Google estão ocupados ou no limite agora. Tentei: "+tried.join(", ")+". Espere um minuto e tente de novo.")}
 function show(res){const o=$("out");o.textContent="";const c=document.createElement("div");c.className="card";
  const n=Math.max(0,Math.min(100,Math.round(+res.nota||0)));
  const s=document.createElement("div");s.className="score";s.textContent=n+"%";s.style.color=n>=85?"var(--ok)":n>=60?"var(--mid)":"var(--bad)";c.append(s);
@@ -113,7 +128,7 @@ function show(res){const o=$("out");o.textContent="";const c=document.createElem
  const ws=document.createElement("div");ws.style.margin="10px 0";
  (res.palavras||[]).forEach(p=>{const x=document.createElement("span");x.className="w "+(p.ok?"ok":"no");x.textContent=String(p.palavra||"");ws.append(x)});c.append(ws);
  (res.palavras||[]).filter(p=>!p.ok).forEach(p=>{const t=document.createElement("div");t.className="tip";const b=document.createElement("b");b.textContent=String(p.palavra||"")+": ";t.append(b,document.createTextNode((p.problema||"")+(p.dica?" "+p.dica:"")));c.append(t)});
- if(res.resumo){const r=document.createElement("p");r.textContent=res.resumo;c.append(r)}o.append(c)}
+ if(res.resumo){const r=document.createElement("p");r.textContent=res.resumo;c.append(r)}if(res._model){const m=document.createElement("div");m.className="note";m.textContent="Modelo: "+res._model;c.append(m)}o.append(c)}
 const mic=$("mic");let on=false;
 mic.onclick=async()=>{
  if(on){mr&&mr.stop();return}
