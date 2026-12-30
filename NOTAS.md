@@ -10,7 +10,7 @@ App pessoal de inglês do Marlon (brasileiro, iniciante, fala por voz com a IA).
 ## O que já tem
 - Trilha A1 a B1.2 (301 frases em unidades), nivelamento, testes de checkpoint, prova completa (leitura, uso, escuta, fala, escrita), treino de sons, shadowing, escrita guiada e conversa com a Teacher (Gemini).
 - Repetição espaçada (1 dia, 3 dias, ~7, ~16; erro volta em 10 min) e reforço dentro da sessão.
-- Fala rápida do inglês americano em todas as frases (gonna, wanna, ligações ‿, T virando D).
+- Fala rápida do inglês americano em todas as frases (gonna, wanna, ligações ‿, T virando D). Mostra dois jeitos: 💼 educada (`POLITE`: contrações e ligações, ex.: meet‿you) e 🙂/😎 do dia a dia ou bem informal (`FASTRULES`, `VERYINF`, ex.: meet ya).
 - Toque na palavra: tradução (dicionário offline de 503 palavras, Gemini para o resto), salvar e revisar.
 - Voz humana na trilha: a lista `VOZ` tem 89 gravações do Tatoeba com texto igual ao da frase. `say()` usa a gravação quando existe; senão, a voz do celular (`sayPhone`). O 🐢 é sempre a voz do celular.
 - Gravação da fala: `listen()` só termina quando a pessoa toca de novo (ou após 60 s sem fala nova). Se o Chrome fechar numa pausa, reabre e junta os trechos.
