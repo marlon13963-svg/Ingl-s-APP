@@ -445,7 +445,10 @@ let VOICES=[];
 function loadVoices(){try{VOICES=speechSynthesis.getVoices()||[]}catch(e){VOICES=[]}}
 try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
 let sayTok=0;
-function say(text,slow){
+/* toca a voz humana quando existe gravação igual à frase; senão, a voz do celular. O 🐢 é sempre a voz do celular */
+function say(text,slow){const it=slow?null:humanFor(text);if(it)playHuman(it,null,true);else sayPhone(text,slow)}
+function sayPhone(text,slow){
+ try{if(humanAudio)humanAudio.pause()}catch(e){}
  if(!("speechSynthesis" in window)){toast("Este navegador não tem voz para ouvir a frase.");return}
  loadVoices();const en=VOICES.filter(v=>/^en[-_]/i.test(v.lang));
  if(VOICES.length&&!en.length){toast("Seu celular não tem voz em inglês. Em Configurações > Saída de texto para voz, baixe o inglês.");return}
@@ -463,13 +466,25 @@ function say(text,slow){
 const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
 let micOK=!!SRC,rec=null;
 function stopRec(){try{rec&&rec.stop()}catch(e){}}
+function cancelRec(){try{rec&&rec.cancel()}catch(e){}}
+/* quem decide quando acabou é a pessoa: se o Chrome fechar numa pausa, reabre e junta os trechos. Fecha só com 60 s sem fala nova. */
 function listen(cb){
  if(!SRC){micOK=false;cb({err:"unsupported"});return}
- const r=new SRC();r.lang="en-US";r.interimResults=true;r.maxAlternatives=5;r.continuous=false;let got=false;
- r.onresult=e=>{const res=e.results[e.results.length-1];got=true;cb({alts:Array.from(res).map(a=>a.transcript),final:res.isFinal})};
- r.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")micOK=false;cb({err:e.error})};
- r.onend=()=>{rec=null;cb({end:true,got})};
- try{r.start();rec=r}catch(e){cb({err:"start"})}}
+ cancelRec();try{speechSynthesis.cancel()}catch(e){}sayTok++;try{if(humanAudio)humanAudio.pause()}catch(e){}
+ let old=[],cur=[],r=null,stopping=false,over=false,idle=0;
+ const all=()=>old.concat(cur),alts=()=>{const p=all(),n=Math.max(...p.map(x=>x.length));return Array.from({length:n},(_,k)=>p.map(x=>x[Math.min(k,x.length-1)].trim()).join(" "))};
+ const close=()=>{over=true;clearTimeout(idle);if(rec===me)rec=null};
+ const finish=err=>{if(over)return;const has=all().length>0;close();if(err&&!has)cb({err});else cb({end:true,got:has})};
+ const wait=()=>{clearTimeout(idle);idle=setTimeout(()=>me.stop(),60000)};
+ const me={stop(){if(over||stopping)return;stopping=true;if(!r){finish();return}try{r.stop()}catch(e){}setTimeout(finish,2000)},
+  cancel(){if(over)return;close();try{r&&r.abort()}catch(e){}}};
+ const open=again=>{if(over)return;if(stopping){finish();return}
+  const x=new SRC();x.lang="en-US";x.interimResults=true;x.maxAlternatives=5;x.continuous=!/Android/i.test(navigator.userAgent);let bad=null;
+  x.onresult=e=>{if(over||r!==x)return;cur=Array.from(e.results).map(q=>Array.from(q).map(a=>a.transcript)).filter(q=>q.length&&q[0].trim());wait();if(all().length)cb({alts:alts()})};
+  x.onerror=e=>{if(e.error==="no-speech"||e.error==="aborted")return;if(e.error==="not-allowed"||e.error==="service-not-allowed")micOK=false;bad=e.error};
+  x.onend=()=>{if(over||r!==x)return;r=null;old=all();cur=[];if(bad)finish(bad);else if(stopping)finish();else setTimeout(()=>open(0),60)};
+  try{x.start();r=x}catch(e){if(again>2)finish("start");else setTimeout(()=>open(again+1),250)}};
+ rec=me;wait();open(0)}
 /* ---------- comparação ---------- */
 function stripW(w){return w.toLowerCase().replace(/[’]/g,"'").replace(/[^a-z0-9']/g,"").replace(/'/g,"")}
 const CONTR=[["i am","im"],["i will","ill"],["i would","id"],["is not","isnt"],["we are","were"],["do not","dont"],["does not","doesnt"],["can not","cant"],["it is","its"],["let us","lets"],["you are","youre"],["they are","theyre"],["he is","hes"],["she is","shes"],["that is","thats"],["what is","whats"],["there is","theres"],["are not","arent"],["was not","wasnt"],["did not","didnt"],["have not","havent"],["would not","wouldnt"],["could not","couldnt"],["should not","shouldnt"],["will not","wont"]];
@@ -538,7 +553,7 @@ function ring(pct,size,center,sub){const r=size/2-8,c=2*Math.PI*r,id="rg"+size;c
  const d=svgNS("defs",{});d.append(g);s.append(d,svgNS("circle",{cx:size/2,cy:size/2,r,fill:"none",stroke:"#27161f","stroke-width":9}),svgNS("circle",{cx:size/2,cy:size/2,r,fill:"none",stroke:"url(#"+id+")","stroke-width":9,"stroke-linecap":"round","stroke-dasharray":c,"stroke-dashoffset":c*(1-Math.min(1,pct))}));
  return h("div",{class:"ring",style:"width:"+size+"px;height:"+size+"px"},s,h("div",{},center,sub?h("small",{},sub):null))}
 function drawTabs(){const n=$("#tabs");n.textContent="";for(const[k,i,l]of TABS)n.append(h("button",{class:tab===k?"on":"",onclick:()=>{stopRec();tab=k;render()}},h("span",{},i),l))}
-function render(){closeWord();
+function render(){cancelRec();closeWord();
  const inLesson=(!!sess||!!exam)&&tab==="treino";document.body.classList.toggle("lesson",inLesson);
  drawTabs();paintStats();const a=$("#app");a.textContent="";const b=$("#banner");b.textContent="";
  if(!SRC&&!inLesson)b.append(h("div",{class:"banner"},"Este navegador não tem reconhecimento de voz. Abra no Chrome para falar com o app. Os outros exercícios funcionam normalmente."));
@@ -676,10 +691,10 @@ function viewLesson(a){
   else{stage.append(colored(r),h("div",{class:"ptsub"},c.pt),h("div",{class:"note",style:"margin-bottom:6px"},"Toque numa palavra para ouvir só ela."));if(c.tip&&!r)stage.append(h("div",{class:"tip"},"💡 "+c.tip));const fc=formsCard(c);if(fc)stage.append(fc);if(r){const sb=spokenBlock(q);sb&&stage.append(sb)}}
   stage.append(listenRow());
   if(!r){if(micOK){const lab=h("div",{class:"miclabel"},"Toque e fale"),btn=h("button",{class:"mic","aria-label":"Falar"},"🎤");let on=false,last=null;
-    btn.onclick=()=>{if(on){stopRec();return}try{speechSynthesis.cancel()}catch(e){}on=true;last=null;btn.classList.add("on");lab.textContent="Ouvindo... toque para parar";
+    btn.onclick=()=>{if(on){stopRec();return}try{speechSynthesis.cancel()}catch(e){}on=true;last=null;btn.classList.add("on");btn.textContent="⏹";lab.textContent="Gravando... fale com calma e toque de novo quando terminar";
      listen(ev=>{if(ev.alts)last=ev.alts;
-      if(ev.err){on=false;btn.classList.remove("on");if(!micOK){render();return}lab.textContent=ev.err==="no-speech"?"Não ouvi nada. Toque e fale de novo.":"Algo falhou ("+ev.err+"). Toque para tentar de novo.";return}
-      if(ev.end){on=false;btn.classList.remove("on");if(last)speakResult(q,last);else lab.textContent="Não ouvi nada. Toque e fale de novo."}})};
+      if(ev.err){on=false;btn.textContent="🎤";btn.classList.remove("on");if(!micOK){render();return}lab.textContent=ev.err==="no-speech"?"Não ouvi nada. Toque e fale de novo.":"Algo falhou ("+ev.err+"). Toque para tentar de novo.";return}
+      if(ev.end){on=false;btn.textContent="🎤";btn.classList.remove("on");if(last)speakResult(q,last);else lab.textContent="Não ouvi nada. Toque e fale de novo."}})};
     box.append(btn,lab,h("button",{class:"link",style:"padding:0;font-size:13px;color:var(--mut)",onclick:()=>{micOK=false;sess.cur=null;render()}},"Não posso falar agora"))}
    else{box.append(h("div",{class:"miclabel"},"Fale em voz alta e se avalie com honestidade"));const rr=h("div",{class:"self"});
     for(const[g,l,sc]of [["again","Errei",0.2],["hard","Quase",0.7],["good","Acertei",1]])rr.append(h("button",{class:"btn "+(g==="good"?"pri":""),onclick:()=>finishCard(c,sc,g)},l));box.append(rr)}}
@@ -813,7 +828,7 @@ function viewProf(a){
  const sendIt=()=>{const v=inp.value.trim();if(!v||busy)return;chat.push({role:"user",content:v});inp.value="";ask()};
  if(!wr)inp.addEventListener("keydown",e=>{if(e.key==="Enter")sendIt()});
  const mic=h("button",{class:"btn","aria-label":"Falar"},"🎤");
- mic.onclick=()=>{if(rec){stopRec();return}mic.classList.add("rec");listen(ev=>{if(ev.alts)inp.value=ev.alts[0];if(ev.err||ev.end){mic.classList.remove("rec");if(ev.err&&!micOK)render();else if(ev.end&&inp.value.trim())sendIt()}})};
+ mic.onclick=()=>{if(rec){stopRec();return}mic.classList.add("rec");mic.textContent="⏹";listen(ev=>{if(ev.alts)inp.value=ev.alts[0];if(ev.err||ev.end){mic.classList.remove("rec");mic.textContent="🎤";if(ev.err&&!micOK)render();else if(ev.end&&inp.value.trim())sendIt()}})};
  a.append(h("div",{class:"inbar"},h("div",{},micOK?mic:null,inp,h("button",{class:"btn pri",onclick:sendIt,disabled:busy},"➤"))));
  setTimeout(()=>window.scrollTo(0,document.body.scrollHeight),0)}
 /* ---------- laboratório de pronúncia (áudio para o Gemini) ---------- */
@@ -953,23 +968,44 @@ const HUMAN=[
 [261721,"I'm busy.","Estou ocupado.","A2"],[953585,"I really like you.","Eu realmente gosto de você.","A2"],[3152534,"That gives me an idea.","Isso me dá uma ideia.","A2"],[276955,"It's too expensive.","É muito caro.","A2"],[3154775,"There's nothing left to eat.","Não sobrou nada para comer.","A2"],[250028,"Give me the same, please.","Me dê o mesmo, por favor.","A2"],[2260,"Take good care of yourself.","Cuide-se bem.","A2"],[33057,"It only takes a few minutes.","Leva só uns minutos.","A2"],[2643395,"Don't go anywhere without me.","Não vá a lugar nenhum sem mim.","A2"],[3439516,"I handled it.","Eu lidei com isso.","A2"],[2249612,"Nobody called me.","Ninguém me ligou.","A2"],[1894608,"It's a little scary.","É um pouco assustador.","A2"],[2111525,"Start counting.","Comece a contar.","A2"],[30124,"Work slowly.","Trabalhe devagar.","A2"],[2262746,"I've only just arrived.","Acabei de chegar.","A2"],[2807631,"I ate a cheeseburger.","Eu comi um cheeseburger.","A2"],[5178387,"Let's remain calm.","Vamos ficar calmos.","A2"],[4494112,"That's probably a bad idea.","Provavelmente é uma má ideia.","A2"],[302100,"He wants a book to read.","Ele quer um livro para ler.","A2"],[878775,"Her dream is to visit Paris.","O sonho dela é visitar Paris.","A2"],[4488381,"We tried.","Nós tentamos.","A2"],[4499242,"What'll happen now?","O que vai acontecer agora?","A2"],[2033225,"Do you want to take a look?","Você quer dar uma olhada?","A2"],
 [3203751,"Let me tell you something about myself.","Deixe eu te contar uma coisa sobre mim.","B1"],[3732982,"People tend to like me.","As pessoas tendem a gostar de mim.","B1"],[3823529,"I don't want to interfere.","Não quero me intrometer.","B1"],[1503846,"Since I'm here, would you like to chat?","Já que estou aqui, você gostaria de conversar?","B1"],[5565250,"We need to fix this problem now.","Precisamos resolver este problema agora.","B1"],[3287138,"You've got nothing to be scared of.","Você não tem nada a temer.","B1"],[1140070,"May I ask you to help me with something?","Posso pedir sua ajuda com uma coisa?","B1"],[954064,"It wouldn't be too hard to design a new website for you.","Não seria muito difícil projetar um novo site para você.","B1"],[2011895,"I want this to be yours.","Quero que isso seja seu.","B1"],[1588648,"He never breaks promises.","Ele nunca quebra promessas.","B1"],[5183307,"I'm still not satisfied.","Ainda não estou satisfeito.","B1"],[886954,"She asked him for some money to buy a new dress.","Ela pediu dinheiro a ele para comprar um vestido novo.","B1"],[1324337,"I know it's wrong, but I'll do it anyway.","Sei que é errado, mas vou fazer mesmo assim.","B1"],[3142534,"Why is it out of the question?","Por que está fora de questão?","B1"],[1347073,"They got married on Christmas Eve.","Eles se casaram na véspera de Natal.","B1"],[21276,"I'm looking forward to it.","Estou ansioso por isso.","B1"],[4986501,"There are a few houses around.","Há algumas casas por perto.","B1"]
 ].map(([id,en,pt,lv])=>({id,en,pt,lv,local:"audio/"+id+".mp3",url:"https://audio.tatoeba.org/sentences/eng/"+id+".mp3"}));
+/* frases da trilha com gravação humana no Tatoeba (texto igual): [id, frase] */
+const VOZ=[
+[524397, "I don't like cold coffee."],[1183923, "We're gonna have a lot of fun."],[312698, "Does she speak English?"],[38153, "Where do you work?"],[3329627, "Can I have the check, please?"],[2136, "Where is the bathroom?"],
+[2706707, "What time does the train leave?"],[3329632, "Can you repeat that, please?"],[462516, "Thank you for your help."],[925040, "How much is this?"],[38407, "I'm just looking, thank you."],[3327445, "Can I try it on?"],
+[54925, "I'll take it."],[1304870, "I don't feel well today."],[6271665, "I need to see a doctor."],[694423, "It's very hot today."],[6439238, "It's going to rain tomorrow."],[30012, "I've never been to Europe."],
+[4849988, "We haven't decided yet."],[9435020, "I'll call you when I get home."],[3115797, "What are you going to do this weekend?"],[9701157, "You should practice every day."],[7123738, "Let me know if you have any questions."],[2545320, "I'm not sure that's true."],
+[5858330, "I ran out of time."],[56538, "Please fill out this form."],[277972, "How's it going?"],[1839561, "That sounds great."],[1897730, "It was nice talking to you."],[1858850, "Hello."],
+[2258234, "Good morning."],[2362724, "Good night."],[373320, "How are you?"],[499617, "Nice to meet you."],[1839560, "Thank you very much."],[70623, "What is your name?"],
+[730626, "I am from Brazil."],[370703, "Where are you from?"],[69521, "Are you a student?"],[436243, "How old are you?"],[249765, "I have two brothers."],[8930777, "My phone is new."],
+[2163151, "The book is on the table."],[55628, "This is my bag."],[413771, "This is my mother."],[319319, "My father is tall."],[1447094, "I have a sister."],[2184219, "I love my family."],
+[1000136, "I drink coffee."],[409602, "I am hungry."],[516321, "Today is Monday."],[428402, "What time is it?"],[955157, "This is my house."],[29049, "I am at home."],
+[38523, "Open the door, please."],[462988, "The window is open."],[6374559, "I live with my family."],[25404, "I listen to music."],[2651095, "I read a book."],[4397638, "I walk to work."],
+[256236, "I study English."],[392210, "What is this?"],[9517418, "These are my shoes."],[1436332, "Is this yours?"],[256178, "I can swim."],[434410, "Can you help me?"],
+[582309, "I need help."],[1537275, "Can I sit here?"],[1103023, "Where is the bus?"],[347331, "Who is he?"],[1622, "What do you want?"],[2418, "How much is it?"],
+[378270, "Do you speak English?"],[11790324, "What are you gonna do?"],[3549699, "Come on, let's go."],[454417, "How do you know?"],[41717, "Pick it up."],[41719, "Turn it off."],
+[1887578, "I need some water."],[9776067, "Do you like playing video games?"],[434592, "Do you have this in a bigger size?"],[3121931, "Have you ever tried Japanese food?"],[37624, "How long have you been learning English?"],[10771124, "I didn't go out because it was raining."],
+[9709220, "Can you turn down the music?"],[12108291, "We need to come up with a better idea."],[6337931, "Could you call a taxi for me?"],[1078081, "Is there a pharmacy nearby?"],[2536194, "Those are my friends."]
+].map(([id,en])=>({id,en,local:"audio/"+id+".mp3",url:"https://audio.tatoeba.org/sentences/eng/"+id+".mp3"}));
+const normV=t=>String(t).toLowerCase().replace(/’/g,"'").replace(/[^a-z0-9' ]/g," ").replace(/\s+/g," ").trim();
+const VMAP={};HUMAN.concat(VOZ).forEach(x=>VMAP[normV(x.en)]=x);
+function humanFor(t){return VMAP[normV(t)]||null}
 let humanAudio=null;
 /* guarda todos os áudios humanos no aparelho, para tocar na hora e sem internet */
 const HBLOB={};
 async function preloadHuman(){let c=null;try{c=await caches.open("audio-humano-v1")}catch(e){}
- for(const it of HUMAN){if(HBLOB[it.id])continue;try{let r=c&&await c.match(it.local);
+ for(const it of HUMAN.concat(VOZ)){if(HBLOB[it.id])continue;try{let r=c&&await c.match(it.local);
    if(!r){r=await fetch(it.local);if(!r.ok)continue;if(c)try{await c.put(it.local,r.clone())}catch(e){}}
    HBLOB[it.id]=URL.createObjectURL(await r.blob())}catch(e){}}}
 setTimeout(preloadHuman,1500);
-function playHuman(it,cb,auto){try{speechSynthesis.cancel()}catch(e){}try{if(humanAudio){humanAudio.pause()}}catch(e){}
+function playHuman(it,cb,quiet){sayTok++;try{speechSynthesis.cancel()}catch(e){}try{if(humanAudio){humanAudio.pause()}}catch(e){}
  const a=new Audio(HBLOB[it.id]||it.local);humanAudio=a;let fell=false,done=false,step=0;
  const fin=ok=>{if(done)return;done=true;clearTimeout(to);cb&&cb(ok)};
- const to=setTimeout(()=>{if(!done&&humanAudio===a){try{a.pause()}catch(e){}fin(false);toast("O áudio demorou demais. Toque no 🔊 de novo; esta vez não foi contada.")}},10000);
- const fb=()=>{if(fell||done)return;fell=true;toast("Não consegui carregar o áudio humano. Usei a voz do celular.");say(it.en,false);fin(true)};
+ const to=setTimeout(()=>{if(!done&&humanAudio===a){try{a.pause()}catch(e){}fin(false);if(quiet)sayPhone(it.en,false);else toast("O áudio demorou demais. Toque no 🔊 de novo; esta vez não foi contada.")}},quiet?3000:10000);
+ const fb=()=>{if(fell||done)return;fell=true;if(!quiet)toast("Não consegui carregar o áudio humano. Usei a voz do celular.");sayPhone(it.en,false);fin(true)};
  /* 1º o arquivo local; se falhar, o link do Tatoeba; se falhar também, a voz do celular */
  const next=n=>{if(done||n!==step)return;if(humanAudio!==a){fin(false);return}step++;if(n===0){a.src=it.url;go(1)}else fb()};
  a.addEventListener("playing",()=>fin(true));a.addEventListener("error",()=>next(step));
- const go=n=>{const p=a.play();if(p&&p.catch)p.catch(e=>{if(e&&e.name==="AbortError")return;if(e&&e.name==="NotAllowedError"){fin(false);toast("Toque no 🔊 para ouvir. Esta vez não foi contada.")}else next(n)})};
+ const go=n=>{const p=a.play();if(p&&p.catch)p.catch(e=>{if(e&&e.name==="AbortError"){if(n===step)fin(false);return}if(e&&e.name==="NotAllowedError"){fin(false);if(!quiet)toast("Toque no 🔊 para ouvir. Esta vez não foi contada.")}else next(n)})};
  go(0)}
 function hearPlay(item){if(item.loading||(item.max&&item.plays>=item.max))return;item.loading=1;
  playHuman(item.it,ok=>{item.loading=0;if(ok)item.plays++;if(exam&&exam.items[exam.i]===item)render()})}
@@ -1054,9 +1090,9 @@ function viewExam(a){
   if(r)st.append(h("div",{class:"tip"},"Entendi: “"+r.heard+"” · "+Math.round(r.score*100)+"%"));
   a.append(st);const box=h("div",{class:"micbox"});
   if(!r){const lab=h("div",{class:"miclabel"},"Toque e fale"),btn=h("button",{class:"mic","aria-label":"Falar"},"🎤");let on=false,last=null;
-   btn.onclick=()=>{if(on){stopRec();return}on=true;last=null;btn.classList.add("on");lab.textContent="Ouvindo... toque para parar";
-    listen(ev=>{if(ev.alts)last=ev.alts;if(ev.err){on=false;btn.classList.remove("on");lab.textContent="Não ouvi. Toque e fale de novo.";return}
-     if(ev.end){on=false;btn.classList.remove("on");if(last){exam.res=compare(it.c.en,last);render()}else lab.textContent="Não ouvi nada. Toque e fale de novo."}})};
+   btn.onclick=()=>{if(on){stopRec();return}on=true;last=null;btn.classList.add("on");btn.textContent="⏹";lab.textContent="Gravando... fale com calma e toque de novo quando terminar";
+    listen(ev=>{if(ev.alts)last=ev.alts;if(ev.err){on=false;btn.textContent="🎤";btn.classList.remove("on");lab.textContent="Não ouvi. Toque e fale de novo.";return}
+     if(ev.end){on=false;btn.textContent="🎤";btn.classList.remove("on");if(last){exam.res=compare(it.c.en,last);render()}else lab.textContent="Não ouvi nada. Toque e fale de novo."}})};
    box.append(btn,lab,h("button",{class:"link",style:"padding:0;font-size:13px;color:var(--mut)",onclick:()=>examNext(0)},"Pular"))}
   else box.append(h("button",{class:"btn pri full",onclick:()=>examNext(r.score)},"Próxima"));
   a.append(box)}}

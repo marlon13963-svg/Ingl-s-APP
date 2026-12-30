@@ -12,8 +12,10 @@ App pessoal de inglês do Marlon (brasileiro, iniciante, fala por voz com a IA).
 - Repetição espaçada (1 dia, 3 dias, ~7, ~16; erro volta em 10 min) e reforço dentro da sessão.
 - Fala rápida do inglês americano em todas as frases (gonna, wanna, ligações ‿, T virando D).
 - Toque na palavra: tradução (dicionário offline de 503 palavras, Gemini para o resto), salvar e revisar.
+- Voz humana na trilha: a lista `VOZ` tem 89 gravações do Tatoeba com texto igual ao da frase. `say()` usa a gravação quando existe; senão, a voz do celular (`sayPhone`). O 🐢 é sempre a voz do celular.
+- Gravação da fala: `listen()` só termina quando a pessoa toca de novo (ou após 60 s sem fala nova). Se o Chrome fechar numa pausa, reabre e junta os trechos.
 - Escuta com voz humana: lista `HUMAN` (~60 frases do Tatoeba), tocada do arquivo local `audio/{id}.mp3`; se falhar, usa o link `https://audio.tatoeba.org/sentences/eng/{id}.mp3` e, por último, a voz do celular; só conta a escuta quando o som realmente toca. Ao abrir o app, `preloadHuman` guarda todos os mp3 no aparelho (Cache API) para tocar sem atraso.
 
 ## Pendências
-- Mais frases com voz humana; A1 ainda sem gravação humana; vídeos curtos com legenda; conteúdo até B2.
+- Mais frases com voz humana; vídeos curtos com legenda; conteúdo até B2.
 - O Marlon ainda precisa trocar a chave do Gemini que colou num chat.
