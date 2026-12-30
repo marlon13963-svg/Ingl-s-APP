@@ -605,7 +605,7 @@ function viewHome(a){
  if(!S.placement)a.append(h("div",{class:"card"},h("b",{},"🎯 Qual é o meu nível?"),h("p",{class:"note"},"Teste de 18 perguntas, uns 4 minutos. Ele mostra por onde começar e libera os níveis que você já domina."),h("button",{class:"btn sm pri",onclick:startPlacement},"Fazer o teste de nível")));
  else{const el=estLevel();a.append(h("p",{class:"note"},"Seu nível: "+(el||"–")+" · ",h("span",{class:"link",style:"display:inline;padding:0;cursor:pointer",role:"button",onclick:startPlacement},"refazer teste de nível")))}
  wordsCard(a);
- a.append(h("div",{class:"card"},h("b",{},"📋 Prova completa"),h("p",{class:"note"},"No estilo das provas oficiais: leitura, uso da língua, escuta e fala. ~15 min. Estima seu nível na escala A1 a C2."+(S.exams&&S.exams.length?" Última: "+S.exams[S.exams.length-1].est+".":"")),h("div",{class:"row"},h("button",{class:"btn sm pri",onclick:()=>startExam("full")},"Fazer a prova"),h("button",{class:"btn sm",onclick:()=>startExam("hear")},"🎧 Escuta com voz humana"),h("button",{class:"btn sm",onclick:()=>startExam("pairs")},"👂 Treino de sons"),h("button",{class:"btn sm",onclick:()=>startExam("shadow")},"🗣️ Shadowing"))));
+ a.append(h("div",{class:"card"},h("b",{},"📋 Prova completa"),h("p",{class:"note"},"No estilo das provas oficiais: leitura, uso da língua, escuta e fala. ~15 min. Estima seu nível na escala A1 a C2."+(S.exams&&S.exams.length?" Última: "+S.exams[S.exams.length-1].est+".":"")),h("div",{class:"row"},h("button",{class:"btn sm pri",onclick:()=>startExam("full")},"Fazer a prova"),S.lastRep?h("button",{class:"btn sm",onclick:openReport},"📄 Último relatório"):null,h("button",{class:"btn sm",onclick:()=>startExam("hear")},"🎧 Escuta com voz humana"),h("button",{class:"btn sm",onclick:()=>startExam("pairs")},"👂 Treino de sons"),h("button",{class:"btn sm",onclick:()=>startExam("shadow")},"🗣️ Shadowing"))));
  a.append(h("div",{class:"card"},h("b",{},"📺 Ouvir inglês de verdade (fora do app)"),h("p",{class:"note"},"Vídeos e áudios curtos com legenda em inglês ajudam escuta e vocabulário. Escolha algo que você gosta. Quando terminar, registre os minutos."),
  h("div",{class:"row"},h("a",{class:"btn sm",href:"https://learningenglish.voanews.com/",target:"_blank",rel:"noopener"},"VOA Learning English"),h("a",{class:"btn sm",href:"https://www.youtube.com/voalearningenglish",target:"_blank",rel:"noopener"},"Vídeos no YouTube")),
  h("div",{class:"row",style:"margin-top:8px"},...[10,20,30].map(m=>h("button",{class:"btn sm",onclick:()=>{S.inputMin=(S.inputMin||0)+m;addMin(m);bump();save();toast("+"+m+" min de escuta registrados.");render()}},"+"+m+" min assisti")))));
@@ -1027,6 +1027,81 @@ const OPEN=[["She ___ born in Brazil.",["was"],"A2"],["We have lunch ___ twelve 
 const PAIRS=[["ship","sheep"],["bit","beat"],["live","leave"],["full","fool"],["pull","pool"],["think","sink"],["three","tree"],["thank","tank"],["bad","bed"],["cat","cut"],["wet","vet"],["hat","hot"],["sit","seat"],["bat","bet"]];
 function sayVar(t){if(!("speechSynthesis" in window))return;loadVoices();const en=VOICES.filter(v=>/^en[-_]/i.test(v.lang));try{speechSynthesis.cancel()}catch(e){}
  const u=new SpeechSynthesisUtterance(t),v=en.length?en[Math.floor(Math.random()*en.length)]:null;if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";u.rate=0.8+Math.random()*0.2;u.pitch=0.8+Math.random()*0.4;setTimeout(()=>speechSynthesis.speak(u),80)}
+/* ---------- relatório da prova: o porquê de cada resposta ---------- */
+const WHY={
+"What does Ana do first?":["Achar informação","O texto começa com “Ana gets up at eight”. First = primeiro."],
+"Who goes to the market with Ana?":["Achar informação","“She goes to the market with her mother.” A prima (cousin) só aparece à tarde, no videogame."],
+"When does Ana play video games?":["Achar informação","“In the afternoon, Ana plays video games.” À noite (at night) eles veem um filme."],
+"Who must come with an adult?":["Entender avisos","“Children under ten must come with an adult.” Under ten = com menos de dez anos."],
+"When is the café closed?":["Entender avisos","“The café is closed on Mondays.” Closed = fechado; Monday = segunda-feira."],
+"What time does the pool close?":["Entender avisos","“Open from nine in the morning to six in the evening.” Abre às nove e fecha às seis da tarde."],
+"Why did Carla feel lonely at first?":["Causa e motivo","“She felt lonely because she didn't know anyone.” O motivo vem depois de because (porque)."],
+"What was unusual about her joining the club?":["Causa e motivo","“Even though she had never run before.” Even though = embora: ela entrou no clube sem nunca ter corrido antes."],
+"What does she think is the best way to learn a language?":["Ideia principal","“Do things you enjoy with other people.” Enjoyable things = coisas de que você gosta, dito com outras palavras."],
+"What do many people like about remote work?":["Ideia principal","“Saving time on the way to the office” é o mesmo que saving travel time: economizar o tempo do trajeto."],
+"What problem do some workers have?":["Ideia principal","Depois de However (porém) vem o problema: “difficult to stop working in the evening”."],
+"According to managers, what is harder with the mixed system?":["Achar informação","“Managers say meetings are harder to organise.” Meetings = reuniões."],
+"She ___ to school by bus every day.":["Presente simples","Every day mostra rotina. Com he, she e it, o verbo ganha -s ou -es: she goes."],
+"I ___ pizza last night.":["Passado simples","Last night pede passado. Eat é irregular: eat → ate. Eaten só aparece com have."],
+"What time ___ the film start?":["Perguntas com do e does","The film = it, então a pergunta usa does, e o verbo fica sem -s: does the film start."],
+"There ___ two cats in the garden.":["There is e there are","Dois gatos é plural: there are. There is serve para uma coisa só."],
+"We're ___ to visit my aunt tomorrow.":["Futuro com going to","Plano para o futuro: be + going to + verbo. We're going to visit."],
+"My brother is ___ than me.":["Comparação","Than (do que) pede comparativo: tall → taller. Tallest é “o mais alto de todos”."],
+"I ___ here for five years.":["Present perfect","Começou no passado e continua até hoje. Com for + tempo, use have + particípio: have lived."],
+"If it rains, we ___ at home.":["Frases com if","Situação possível no futuro: if + presente, depois will + verbo. If it rains, we will stay."],
+"She was cooking ___ the phone rang.":["When e while","Uma ação curta (o telefone tocou) interrompe a longa: use when. While acompanha a ação longa."],
+"You ___ smoke in the hospital.":["Proibição e obrigação","Mustn't = é proibido. Don't have to = não precisa, mas pode."],
+"If I ___ you, I would ask for help.":["Frases com if","Situação imaginária: If I were you = se eu fosse você. Depois vem would."],
+"This is the book ___ I told you about.":["Who, that e where","That liga coisas. Who é para pessoas e where é para lugares."],
+"She ___ born in Brazil.":["Passado do verbo be","Nasceu = was born. Com she, use was."],
+"We have lunch ___ twelve o'clock.":["At, in e on","Hora exata pede at: at twelve o'clock."],
+"Can I have a glass ___ water?":["Uso do of","Um copo de água: a glass of water."],
+"There isn't ___ milk in the fridge.":["Some e any","Em frase negativa use any: there isn't any milk = não tem leite nenhum."],
+"I'm interested ___ music.":["Preposição fixa","Interested sempre anda com in: interested in music."],
+"He is good ___ drawing.":["Preposição fixa","Ser bom em algo = good at: good at drawing."],
+"I have ___ been to Japan, but I want to go.":["Present perfect","Nunca fui = I have never been. O but mostra que ele ainda não foi."],
+"If you ___ hard, you will pass.":["Frases com if","Depois de if fica o presente: if you study (ou work, try) hard. O will vai na outra parte."]};
+const SKILL={
+"Leitura":["📖","Ler um texto curto e achar a resposta certa. Mostra se você entende a ideia, mesmo sem saber todas as palavras.","Leia um texto curto por dia. Leia a pergunta antes e procure no texto a frase que responde."],
+"Uso da língua":["🧩","Gramática e vocabulário dentro da frase: escolher ou escrever a palavra que falta. É a base para escrever bem.","Estude os pontos marcados abaixo e escreva duas frases suas com cada um."],
+"Escuta":["🎧","Ouvir uma pessoa de verdade e entender o significado, sem ler a frase.","Faça a Escuta com voz humana. Ouça, tente entender, leia a frase e ouça de novo."],
+"Fala":["🎤","Falar a frase em voz alta de um jeito que dê para entender. Quem confere é o reconhecimento de voz, que também pode errar.","Repita as frases abaixo devagar e depois no ritmo normal."],
+"Shadowing":["🗣️","Repetir logo depois da voz humana, copiando ritmo e entonação.","Repita as frases abaixo até ficarem naturais."],
+"Sons":["👂","Perceber a diferença entre sons parecidos do inglês.","Ouça de novo os pares abaixo, prestando atenção na vogal ou no começo da palavra."]};
+function repRow(it,score){const w=WHY[it.q]||[],o={sec:it.sec,lv:it.lv,score,topic:w[0]||"",why:w[1]||""};
+ if(it.kind==="mc")Object.assign(o,{q:it.q,you:exam.sel,right:it.right});
+ else if(it.kind==="open")Object.assign(o,{q:it.q,you:exam.typed.trim(),right:it.ans.join(" ou ")});
+ else if(it.kind==="hear")Object.assign(o,{q:it.it.en,say:it.it.en,you:exam.sel,right:it.right,why:"Ouça de novo lendo a frase em inglês e tente achar a parte que você não reconheceu."});
+ else if(it.kind==="pair")Object.assign(o,{q:it.pair.join(" / "),say:it.word,you:exam.sel,right:it.right});
+ else if(it.kind==="same")Object.assign(o,{q:it.a+" / "+it.b,you:exam.sel,right:it.right});
+ else if(it.kind==="speak"){const x=exam.res;Object.assign(o,{q:it.c.en,say:it.c.en,you:x?x.heard:"",skip:!x});
+  if(x){const m=x.raw.map(cleanW).filter((_,i)=>!x.ok[i]),t=m.map(z=>TIPS[stripW(z)]).find(Boolean);o.why=m.length?"Não entendi: "+m.join(", ")+"."+(t?" Dica: "+t:""):""}else o.why="Você pulou esta frase, então contou como zero."}
+ return o}
+function levelWhy(rp){const f=lv=>{const x=rp.rows.filter(o=>o.lv===lv&&o.sec!=="Fala"&&o.sec!=="Shadowing");return[x.filter(o=>o.score>=1).length,x.length]},[a,na]=f("A2"),[b,nb]=f("B1");
+ const miss=(g,n,t)=>Math.max(0,Math.ceil(t*n-1e-9)-g),q=n=>n===1?"1 questão":n+" questões",out=["Você acertou "+a+" de "+na+" questões de nível A2 e "+b+" de "+nb+" de nível B1."];
+ if(rp.est==="B1 (início)")out.push("Para dar B1 é preciso acertar 80% das de A2 e 70% das de B1, e você passou nas duas. Este é o nível mais alto que a prova mede.");
+ else if(rp.est==="A2"){const x=miss(a,na,0.8),y=miss(b,nb,0.7),l=[];if(x)l.push(q(x)+" de nível A2");if(y)l.push(q(y)+" de nível B1");out.push("Deu A2 porque você acertou pelo menos 70% das questões de A2.","Para chegar ao B1 é preciso 80% nas de A2 e 70% nas de B1. Faltou acertar mais "+l.join(" e ")+".")}
+ else{out.push(rp.est==="A1"?"Deu A1 porque você acertou menos de 40% das questões de A2.":"Deu “A1 a A2” porque você acertou parte das questões de A2, mas menos de 70%.","Para chegar ao A2, faltou acertar mais "+q(miss(a,na,0.7))+" de nível A2.")}
+ out.push("A parte de fala não entra nessa conta, porque o reconhecimento de voz pode errar.");return out}
+function viewReport(a,rp){const full=rp.kind==="full";
+ if(full){const c=h("div",{class:"card",style:"text-align:left"},h("b",{},"Por que deu "+rp.est+"?"));levelWhy(rp).forEach(t=>c.append(h("p",{style:"margin:8px 0 0"},t)));a.append(c)}
+ const secs=Object.entries(rp.sk);
+ if(full){const best=secs.slice().sort((x,y)=>y[1]-x[1])[0],tp={};rp.rows.filter(o=>o.sec==="Uso da língua"&&o.score<1&&o.topic).forEach(o=>tp[o.topic]=(tp[o.topic]||0)+1);
+  const c=h("div",{class:"card",style:"text-align:left"},h("b",{},"O que fazer agora"));
+  if(best&&best[1]>=0.6)c.append(h("p",{style:"margin:8px 0 0"},"💪 Seu ponto mais forte: "+best[0]+" ("+Math.round(best[1]*100)+"%)."));
+  const todo=secs.filter(x=>x[1]<0.8).sort((x,y)=>x[1]-y[1]).slice(0,2);
+  todo.forEach(([k])=>c.append(h("p",{style:"margin:8px 0 0"},"🎯 "+k+": "+SKILL[k][2])));
+  const tl=Object.entries(tp).sort((x,y)=>y[1]-x[1]).slice(0,4).map(x=>x[0]);if(tl.length)c.append(h("p",{style:"margin:8px 0 0"},"📘 Gramática para revisar: "+tl.join(", ")+"."));
+  if(!todo.length&&!tl.length)c.append(h("p",{style:"margin:8px 0 0"},"Você foi bem em tudo. Siga para as próximas unidades da trilha."));a.append(c)}
+ secs.forEach(([k,v])=>{const rows=rp.rows.filter(o=>o.sec===k),bad=rows.filter(o=>o.score<1),pc=Math.round(v*100),sk=SKILL[k]||["","",""],sp=k==="Fala"||k==="Shadowing",old=rp.prev&&rp.prev[k]!=null?Math.round(rp.prev[k]*100):null;
+  const c=h("div",{class:"card",style:"text-align:left"},h("div",{class:"frow"},h("b",{},sk[0]+" "+k),h("span",{class:"note"},pc+"% · "+(pc>=80?"Você está bem aqui":pc>=60?"No caminho certo":"Precisa treinar"))),h("div",{class:"mini"},h("i",{style:"width:"+pc+"%"})),h("p",{class:"note",style:"margin:8px 0"},sk[1]));
+  if(old!==null)c.append(h("p",{class:"note",style:"margin:0 0 8px"},old===pc?"Igual à prova anterior.":"Na prova anterior: "+old+"%."));
+  c.append(h("p",{style:"margin:0"},sp?(bad.length?"Frases com algo a melhorar: "+bad.length+" de "+rows.length+".":"Entendi todas as suas frases."):"Você acertou "+(rows.length-bad.length)+" de "+rows.length+"."));
+  if(bad.length){const d=h("details",{style:"margin-top:8px"},h("summary",{style:"cursor:pointer;font-weight:800;padding:8px 0"},sp?"Ver o que melhorar":"Ver onde errei e por quê"));
+   bad.forEach(o=>d.append(h("div",{class:"tip",style:"margin-top:8px"},h("div",{class:"frow"},h("b",{},o.q),o.say?h("button",{class:"mini-s",onclick:()=>say(o.say,false),"aria-label":"Ouvir"},"🔊"):null),
+    o.skip?null:h("div",{},(sp?"Entendi: ":"Você respondeu: ")+(o.you||"(nada)")),sp?null:h("div",{},"✅ Certo: "+o.right),o.why?h("div",{style:"margin-top:4px"},"💡 "+(o.topic?o.topic+": ":"")+o.why):null)));c.append(d)}
+  a.append(c)})}
+function openReport(){if(!S.lastRep)return;exam={done:true,kind:"full",est:S.lastRep.est,rep:S.lastRep};render()}
 let exam=null;
 function startExam(kind){const items=[];
  const hs=(lv,n)=>shuffle(HUMAN.filter(x=>x.lv===lv)).slice(0,n);
@@ -1041,22 +1116,19 @@ function startExam(kind){const items=[];
  else if(kind==="pairs"){shuffle(PAIRS).concat(shuffle(PAIRS).slice(0,2)).forEach(p=>{const w=p[Math.floor(Math.random()*2)];items.push({sec:"Sons",kind:"pair",pair:p,word:w,lv:"A2",right:w,opts:shuffle(p)})});shuffle(PAIRS).slice(0,8).forEach(p=>{const same=Math.random()<0.5,a=p[Math.floor(Math.random()*2)],b=same?a:(a===p[0]?p[1]:p[0]);items.push({sec:"Sons",kind:"same",a,b,right:same?"Iguais":"Diferentes",opts:["Iguais","Diferentes"],lv:"A2"})})}
  else hearItems().forEach(x=>items.push(x));
  exam={kind,items,i:0,out:[],res:null,sel:null,typed:""};render()}
-function examNext(score){addMin(0.4);const it=exam.items[exam.i];exam.out.push({sec:it.sec,lv:it.lv,score});exam.i++;exam.sel=null;exam.res=null;exam.typed="";if(exam.i>=exam.items.length)finishExam();render()}
+function examNext(score){addMin(0.4);const it=exam.items[exam.i];exam.out.push(repRow(it,score));exam.i++;exam.sel=null;exam.res=null;exam.typed="";if(exam.i>=exam.items.length)finishExam();render()}
 function finishExam(){const by={};exam.out.forEach(o=>{(by[o.sec]=by[o.sec]||[]).push(o)});
  const sk={};for(const k in by)sk[k]=by[k].reduce((s,o)=>s+o.score,0)/by[k].length;
  const lvp=lv=>{const xs=exam.out.filter(o=>o.lv===lv&&o.sec!=="Fala");return xs.length?xs.reduce((s,o)=>s+o.score,0)/xs.length:0};
  const a2=lvp("A2"),b1=lvp("B1");exam.sk=sk;exam.a2=a2;exam.b1=b1;
  exam.est=exam.kind==="hear"?null:(b1>=0.7&&a2>=0.8?"B1 (início)":a2>=0.7?"A2":a2>=0.4?"A1 a A2":"A1");
- if(exam.kind==="full"){S.exams=(S.exams||[]).concat([{t:Date.now(),sk,est:exam.est}]).slice(-10);S.xp+=40;save()}exam.done=true}
+ const old=(S.exams||[]).slice(-1)[0];exam.rep={t:Date.now(),kind:exam.kind,est:exam.est,sk,prev:exam.kind==="full"&&old?old.sk:null,rows:exam.out};
+ if(exam.kind==="full"){S.lastRep=exam.rep;S.exams=(S.exams||[]).concat([{t:Date.now(),sk,est:exam.est}]).slice(-10);S.xp+=40;save()}exam.done=true}
 function viewExam(a){
  if(exam.done){const e=exam;
   const c=h("div",{class:"sum"},e.kind==="full"?h("h2",{style:"margin-top:0"},"Seu resultado: "+e.est):h("h2",{style:"margin-top:0"},e.kind==="pairs"?"Treino de sons concluído":e.kind==="shadow"?"Shadowing concluído":"Escuta concluída"),
    h("p",{class:"note"},e.kind==="full"?"Estimativa na escala europeia (A1 a C2), feita com provas no estilo das oficiais, mas com conteúdo próprio. Não vale como certificado.":(e.kind==="pairs"?"Treino de sons com vozes diferentes do seu celular.":e.kind==="shadow"?"Repetir logo depois de uma voz humana treina ritmo e entonação. A nota é do reconhecimento de voz do Chrome.":"Treino de escuta com vozes de pessoas de verdade.")));
-  const bars=h("div",{class:"card",style:"text-align:left"});
-  Object.entries(e.sk).forEach(([k,v])=>bars.append(h("div",{style:"margin:6px 0"},h("div",{class:"frow"},h("b",{},k),h("span",{class:"note"},Math.round(v*100)+"%")),h("div",{class:"mini"},h("i",{style:"width:"+Math.round(v*100)+"%"})))));
-  if(e.kind==="full")bars.append(h("p",{class:"note",style:"margin-top:8px"},"Itens de nível A2: "+Math.round(e.a2*100)+"% · itens de nível B1: "+Math.round(e.b1*100)+"%. Refaça a prova depois de algumas semanas para ver a evolução."));
-  const weak=Object.entries(e.sk).sort((x,y)=>x[1]-y[1])[0];
-  a.append(c,bars,weak?h("div",{class:"tip"},"Ponto mais fraco: "+weak[0]+". Treine mais isso nos próximos dias."):null,h("div",{class:"hint"},"Áudios: Tatoeba (gravações de CK e outros voluntários). A licença de uso fora do site do Tatoeba depende de cada gravador."),
+  a.append(c);viewReport(a,e.rep);if(e.kind==="full")a.append(h("p",{class:"note"},"Refaça a prova depois de algumas semanas para ver a evolução."));a.append(h("div",{class:"hint"},"Áudios: Tatoeba (gravações de CK e outros voluntários). A licença de uso fora do site do Tatoeba depende de cada gravador."),
    h("button",{class:"btn pri full",style:"margin-top:10px",onclick:()=>{exam=null;render()}},"Concluir"));return}
  const it=exam.items[exam.i],r=exam.res;
  a.append(h("div",{class:"ltop"},h("button",{class:"x","aria-label":"Sair",onclick:()=>{if(confirm("Sair da prova? O progresso dela será perdido.")){exam=null;stopRec();render()}}},"✕"),h("div",{class:"pbar"},h("i",{style:"width:"+Math.round(exam.i/exam.items.length*100)+"%"})),h("span",{class:"cnt"},(exam.i+1)+"/"+exam.items.length)));
