@@ -47,7 +47,7 @@ a{color:var(--ora)}
 "use strict";
 const PH=[["Apresentação", "My name is Marlon and I'm from Minas Gerais, Brazil."], ["Apresentação", "I'm a graphic designer and I work with branding."], ["Apresentação", "I have been working as a graphic designer for five years."], ["Apresentação", "My passion is building branding projects for corporations."], ["Apresentação", "Nice to meet you. Where are you from?"], ["Apresentação", "I'm learning English because I want to speak fluently."], ["Gostos", "My favorite food is pudding."], ["Gostos", "My favorite color is magenta, but I also love orange."], ["Gostos", "My favorite music is Taylor Swift, but I also love Teddy Swims."], ["Gostos", "I usually wear a jacket."], ["Gostos", "I prefer playing alone."], ["Gostos", "She loves pudding and he likes soccer."], ["Gostos", "I don't like cold coffee."], ["Passado", "Yesterday I worked alone."], ["Passado", "After work, I played League of Legends."], ["Passado", "I started working at eight a.m."], ["Passado", "I stopped playing at six."], ["Passado", "I cooked tofu and I had rice and beans."], ["Passado", "I ordered a hamburger and I tried the fries."], ["Passado", "I traveled to the United States last year."], ["Passado", "Have you ever been to Minas Gerais?"], ["Passado", "Yes, I have."], ["Futuro", "I'm gonna work tomorrow."], ["Futuro", "I'm gonna call my girlfriend."], ["Futuro", "We're gonna have a lot of fun."], ["Futuro", "I'm gonna play Minecraft after dinner."], ["Perguntas", "What time does breakfast start, please?"], ["Perguntas", "Do you like playing video games?"], ["Perguntas", "Does she speak English?"], ["Perguntas", "Where do you work?"], ["Restaurante", "Hello, I'd like a coffee and a combo, please."], ["Restaurante", "Can I have the check, please?"], ["Restaurante", "It's too expensive."], ["Restaurante", "Can I pay by card or cash?"], ["Restaurante", "I'll pay with cash."], ["Restaurante", "Excuse me, this isn't what I ordered."], ["Restaurante", "Could I have some water, please?"], ["Viagem", "Hi, I need help. Could you give me directions to the train station?"], ["Viagem", "Where is the bathroom?"], ["Viagem", "I have a reservation under the name Marlon."], ["Viagem", "What time does the train leave?"], ["Opinião", "I think the government should help poor people."], ["Opinião", "I think this game is a lot of fun."], ["Opinião", "In my opinion, branding is very important."], ["Opinião", "Sure, but I'd prefer to play League of Legends."], ["Sobrevivência", "Can you repeat that, please?"], ["Sobrevivência", "I don't understand. Could you speak slowly?"], ["Sobrevivência", "I need help with my pronunciation."], ["Sobrevivência", "Thank you, teacher. Have a nice day."], ["Sobrevivência", "See you tomorrow."], ["Som TH", "I thought about it, but I think it's too expensive."], ["Som TH", "I work with three people."], ["Som TH", "Thank you for your help."]];
 const $=i=>document.getElementById(i);
-const KS="pron-ia-key",MS="pron-ia-model";
+const KS="pron-ia-key",MS="pron-ia-model2";
 function k(){try{return localStorage.getItem(KS)||""}catch(e){return ""}}
 function paintKey(){$("keystate").textContent=k()?"Chave salva neste aparelho.":"Nenhuma chave salva.";$("key").value=""}
 $("savekey").onclick=()=>{const v=$("key").value.trim();if(!v)return;try{localStorage.setItem(KS,v);localStorage.removeItem(MS)}catch(e){}paintKey()};
@@ -97,8 +97,9 @@ async function listModels(key){
  const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")&&/flash/i.test(x.name)&&!/(lite|image|tts|live|thinking|audio|embedding|exp|robotics|computer)/i.test(x.name)).map(x=>x.name.replace("models/",""));
  const ver=n=>{const t=n.match(/gemini-(\d+(?:\.\d+)?)/);return t?parseFloat(t[1]):0};
  const pre=n=>/preview/i.test(n)?1:0;
- /* primeiro os estáveis (sem preview), do mais novo ao mais antigo; depois os preview */
- ok.sort((a,b)=>pre(a)-pre(b)||ver(b)-ver(a));
+ /* primeiro o 2.5 Flash (rápido), depois estáveis do mais novo ao mais antigo, depois preview */
+ const fast=n=>/gemini-2\.5-flash$/.test(n)?0:1;
+ ok.sort((a,b)=>fast(a)-fast(b)||pre(a)-pre(b)||ver(b)-ver(a));
  if(!ok.length)throw new Error("Nenhum modelo Flash disponível para essa chave.");
  try{localStorage.setItem(MS,JSON.stringify({t:Date.now(),list:ok}))}catch(e){}
  return ok}
@@ -106,21 +107,27 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function analyze(b64,text){const key=k();if(!key)throw new Error("Salve a sua chave do Gemini primeiro.");
  const models=await listModels(key);
  const prompt="Você é uma professora de pronúncia de inglês americano. O aluno é brasileiro (Minas Gerais), nível A2. Ele deveria dizer exatamente esta frase: \""+text+"\". Escute o áudio e compare com a frase. Seja honesta e firme, sem inflar a nota: aponte o que realmente soou errado (por exemplo th virando t ou f, -ed final, vogais, contrações, ritmo). Se o áudio estiver vazio, com ruído ou sem a frase, diga isso e dê nota 0. Responda SOMENTE em JSON com este formato: {\"nota\":0-100,\"entendi\":\"o que você ouviu, em inglês\",\"palavras\":[{\"palavra\":\"...\",\"ok\":true|false,\"problema\":\"em português, curto, só se ok=false\",\"dica\":\"em português: como mover a boca/língua, só se ok=false\"}],\"resumo\":\"1 a 2 frases em português com o principal ponto a melhorar\"}. A lista palavras deve ter todas as palavras da frase, na ordem.";
- const body=JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:"audio/wav",data:b64}}]}],generationConfig:{responseMimeType:"application/json",temperature:0.2}});
+ const mk=(model,mode)=>{const g={responseMimeType:"application/json",temperature:0.2,maxOutputTokens:1500};
+  if(mode==="think"){if(/gemini-2\.5/.test(model))g.thinkingConfig={thinkingBudget:0};else g.thinkingConfig={thinkingLevel:"minimal"}}
+  return JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:"audio/wav",data:b64}}]}],generationConfig:g})};
+ const call=async(model,mode)=>{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),22000);
+  try{return await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:mk(model,mode),signal:ac.signal})}
+  finally{clearTimeout(to)}};
  const tried=[];let bad=false;
  for(const model of models.slice(0,4)){
   $("lab").textContent="Analisando com "+model+"...";
-  let r;
-  try{r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body})}
-  catch(e){tried.push(model+": sem rede");continue}
-  if(r.status===503||r.status===500){await sleep(1500);try{r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body})}catch(e){}}
-  if(r.ok){const j=await r.json();const t=(((j.candidates||[])[0]||{}).content||{}).parts;const raw=(t||[]).map(p=>p.text||"").join("");
+  let r=null,mode="think";
+  try{r=await call(model,mode);
+   if(r.status===400){mode="plain";r=await call(model,mode)}
+   if(r.status===503||r.status===500){await sleep(1200);r=await call(model,mode)}}
+  catch(e){tried.push(model+": "+(e&&e.name==="AbortError"?"demorou demais":"sem rede"));continue}
+  if(r.ok){const j=await r.json();const t=(((j.candidates||[])[0]||{}).content||{}).parts;const raw=(t||[]).filter(p=>!p.thought).map(p=>p.text||"").join("");
    try{const o=JSON.parse(raw.replace(/^```json\s*|```$/g,""));o._model=model;return o}catch(e){tried.push(model+": resposta estranha");continue}}
   tried.push(model+": "+r.status);
   if(r.status===403||r.status===401){bad=true;break}
  }
  if(bad)throw new Error("O Google recusou a chave (403). Confira se ela está certa e é do AI Studio.");
- throw new Error("Os modelos do Google estão ocupados ou no limite agora. Tentei: "+tried.join(", ")+". Espere um minuto e tente de novo.")}
+ throw new Error("Os modelos do Google estão ocupados ou lentos agora. Tentei: "+tried.join(", ")+". Espere um minuto e tente de novo.")}
 function show(res){const o=$("out");o.textContent="";const c=document.createElement("div");c.className="card";
  const n=Math.max(0,Math.min(100,Math.round(+res.nota||0)));
  const s=document.createElement("div");s.className="score";s.textContent=n+"%";s.style.color=n>=85?"var(--ok)":n>=60?"var(--mid)":"var(--bad)";c.append(s);
