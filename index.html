@@ -457,6 +457,7 @@ const GLOSS={"a": "um, uma", "about": "sobre; mais ou menos", "after": "depois (
 const DAY=864e5,LSK="ingles-marlon-v2",KS="gemini-key",MS="gemini-models-v3-b";
 let S={cards:{},xp:0,streak:0,last:"",words:{},days:{},passed:{},seen:{},newDay:null,placement:null,conv:{},exams:[],mins:0,dmin:{},inputMin:0,goalMin:30};
 try{const r=localStorage.getItem(LSK);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+if(S.words)for(const w of "marlon minas gerais taylor swift teddy swims minecraft overwatch".split(" "))delete S.words[w];
 function save(){try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}}
 function gk(){try{return localStorage.getItem(KS)||""}catch(e){return ""}}
 function $(s){return document.querySelector(s)}
@@ -545,8 +546,20 @@ function heardTokens(s,tw){s=s.toLowerCase().replace(/[’]/g,"'");const has=w=>
   else if(tf&&!tc){const o=[];t.forEach(w=>{if(w===con){o.push(a,b)}else o.push(w)});t=o}}
  if(has("cannot")){const o=[];for(let i=0;i<t.length;i++){if(t[i]==="can"&&t[i+1]==="not"){o.push("cannot");i++}else if(t[i]==="cant")o.push("cannot");else o.push(t[i])}t=o}
  return t}
-function compare(target,alts){const raw=target.split(/\s+/),tw=raw.map(stripW);let best=null;
- for(const a of alts){const hw=heardTokens(a,tw),n=tw.length,m=hw.length;const dp=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+/* só na fala: nomes próprios não contam na nota, número em algarismo vale como palavra, e palavras de som igual valem uma pela outra */
+const NAMES=new Set("marlon minas gerais taylor swift teddy swims minecraft overwatch".split(" "));
+const NUMW=("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen").split(" "),TENW=["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+const HOMO=["to two too","for four","there their theyre","your youre","here hear","no know","meet meat","read red","by buy bye","right write","see sea","our hour","one won","eight ate","wear where","its it s","son sun","new knew","week weak","ok okay","because cause cuz"].map(x=>x.split(" "));
+const LOOSE=[["gonna","going to"],["wanna","want to"],["gotta","got to"],["kinda","kind of"],["lemme","let me"],["gimme","give me"],["outta","out of"],["lotta","lot of"]];
+function spokenTokens(a,tw){const has=w=>tw.includes(w),nums=tw.filter(w=>NUMW.includes(w)).length;let q=a.toLowerCase().replace(/(\d):00/g,"$1");
+ q=q.replace(/\d+/g,d=>{if(nums>2&&d.length>2&&!/0{2}/.test(d))d=d.replace(/10|\d/g,"$& ").trim();return d.split(" ").map(x=>{const n=+x;return n<20?NUMW[n]:n<100?TENW[Math.floor(n/10)]+(n%10?" "+NUMW[n%10]:""):x}).join(" ")});
+ for(const[k,v]of LOOSE)if(!has(k)&&!(k==="gotta"&&!has("got")))q=q.replace(new RegExp("\\b"+k+"\\b","g"),v);
+ return heardTokens(q,tw).map(w=>{if(has(w))return w;const g=HOMO.find(x=>x.includes(w)&&x.some(has));return g?g.find(has):w})}
+function compareSpoken(target,alts){const raw=target.split(/\s+/),tw=raw.map(stripW),free=tw.map(w=>NAMES.has(w)),idx=tw.map((_,i)=>i).filter(i=>!free[i]&&tw[i]);
+ if(!idx.length)return Object.assign(compare(target,alts),{score:1,ok:raw.map(()=>true),free});
+ const c=compare(idx.map(i=>raw[i]).join(" "),alts,true),ok=raw.map(()=>true);idx.forEach((i,k)=>ok[i]=c.ok[k]);return Object.assign(c,{ok,raw,tw,free,exact:c.score===1})}
+function compare(target,alts,spoken){const raw=target.split(/\s+/),tw=raw.map(stripW);let best=null;
+ for(const a of alts){const hw=spoken?spokenTokens(a,tw):heardTokens(a,tw),n=tw.length,m=hw.length;const dp=Array.from({length:n+1},()=>new Array(m+1).fill(0));
   for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)dp[i][j]=tw[i-1]===hw[j-1]?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
   const ok=new Array(n).fill(false);let i=n,j=m;
   while(i>0&&j>0){if(tw[i-1]===hw[j-1]){ok[i-1]=true;i--;j--}else if(dp[i-1][j]>=dp[i][j-1])i--;else j--}
@@ -739,7 +752,7 @@ function viewConf(a){a.append(backRow("Configurações",confFrom==="conf"?"trein
 
 function expand(s){return s.replace(/\bwanna\b/gi,"want to").replace(/\bgotta\b/gi,"have to").replace(/\bkinda\b/gi,"kind of").replace(/\blemme\b/gi,"let me").replace(/\bgimme\b/gi,"give me").replace(/\bdunno\b/gi,"do not know").replace(/\bgotcha\b/gi,"got you").replace(/\btryna\b/gi,"trying to").replace(/\bLet's\b/g,"Let us").replace(/\bwon't\b/gi,"will not").replace(/\bcan't\b/gi,"cannot").replace(/\b(\w+?)n't\b/gi,"$1 not").replace(/\bgonna\b/gi,"going to").replace(/\b(it|that|what|there|here|he|she)'s\b/gi,"$1 is").replace(/\b(\w+)'re\b/gi,"$1 are").replace(/\b(\w+)'ll\b/gi,"$1 will").replace(/\b(\w+)'d\b/gi,"$1 would").replace(/\b(\w+)'ve\b/gi,"$1 have").replace(/\bI'm\b/g,"I am")}
 function cleanW(w){return w.replace(/[^A-Za-z']/g,"")}
-function tapWords(text,cls,res){const s=h("div",{class:cls});text.split(/\s+/).forEach((w,i)=>{const sp=h("span",{class:"w tapw"+(res&&res.ok?(res.ok[i]?" ok":" no"):""),role:"button",tabindex:"0",onclick:()=>{say(cleanW(w),false);openWord(w,text)}},w);if(i)s.append(" ");s.append(sp)});return s}
+function tapWords(text,cls,res){const s=h("div",{class:cls});text.split(/\s+/).forEach((w,i)=>{const sp=h("span",{class:"w tapw"+(res&&res.ok&&!(res.free&&res.free[i])?(res.ok[i]?" ok":" no"):""),role:"button",tabindex:"0",onclick:()=>{say(cleanW(w),false);openWord(w,text)}},w);if(i)s.append(" ");s.append(sp)});return s}
 /* ---------- fala rápida: reduções, ligações e T→D (aproximação por regras) ---------- */
 const FASTRULES=[[/\bi am\b/g,"i'm"],[/\byou are\b/g,"you're"],[/\bwe are\b/g,"we're"],[/\bthey are\b/g,"they're"],[/\b(it|he|she|that|what|there) is\b/g,"$1's"],[/\bi will\b/g,"i'll"],[/\b(is|are|was|were|do|does|did|have|has|had|could|would|should) not\b/g,"$1n't"],[/\bcannot\b/g,"can't"],[/\bwhat do you\b/g,"whaddaya"],[/\bwhat are you\b/g,"whatcha"],[/\bdid you\b/g,"didja"],[/\bdo you want to\b/g,"dya wanna"],[/\bdo you\b/g,"d'ya"],[/\bwould you\b/g,"wouldja"],[/\bcould you\b/g,"couldja"],[/\bdon't you\b/g,"doncha"],[/\bwant to\b/g,"wanna"],[/\bgoing to\b/g,"gonna"],[/\bgot to\b/g,"gotta"],[/\bhave to\b/g,"hafta"],[/\bhas to\b/g,"hasta"],[/\bused to\b/g,"useta"],[/\bkind of\b/g,"kinda"],[/\bsort of\b/g,"sorta"],[/\bout of\b/g,"outta"],[/\ba lot of\b/g,"a lotta"],[/\blot of\b/g,"lotta"],[/\blet me\b/g,"lemme"],[/\bgive me\b/g,"gimme"],[/\b(?:don't|do not) know\b/g,"dunno"],[/\bgot you\b/g,"gotcha"],[/\bcould have\b/g,"coulda"],[/\bshould have\b/g,"shoulda"],[/\bwould have\b/g,"woulda"],[/\bbecause\b/g,"cuz"],[/\b(see|tell|help|call|love|miss|meet|ask|bring) you\b/g,"$1 ya"],[/\band\b/g,"'n'"],[/\bto\b/g,"ta"]];
 function consEnd(w){w=w.toLowerCase().replace(/[^a-z']/g,"");if(!w||/'$/.test(w))return false;if(/^(oh|ah|uh|yeah|the|she|he|be|me|we|ya)$/.test(w))return false;const ch=w[w.length-1];if("bcdfghjklmnpqrstvxz".includes(ch))return true;return ch==="e"&&w.length>3&&/[^aeiou]e$/.test(w)}
@@ -854,11 +867,11 @@ function viewLesson(a){
  a.append(stage);
  if(!r&&box.childNodes.length)a.append(box);
  if(r)a.append(sheetFor(q))}
-function speakResult(q,alts){const c=q.c,r=compare(c.en,alts),first=!sess.first[c.id];sess.first[c.id]=1;
+function speakResult(q,alts){const c=q.c,r=compareSpoken(c.en,alts),first=!sess.first[c.id];sess.first[c.id]=1;
  q.best=q.best==null?r.score:Math.max(q.best,r.score);q.tries++;
- if(first)r.tw.forEach((w,i)=>{if(!w)return;const s=S.words[w]=S.words[w]||{seen:0,miss:0};s.seen++;if(!r.ok[i]){s.miss++;sess.missed[w]=(sess.missed[w]||0)+1}});
+ if(first)r.tw.forEach((w,i)=>{if(!w||(r.free&&r.free[i]))return;const s=S.words[w]=S.words[w]||{seen:0,miss:0};s.seen++;if(!r.ok[i]){s.miss++;sess.missed[w]=(sess.missed[w]||0)+1}});
  save();try{navigator.vibrate&&navigator.vibrate(r.score>=.9?[20]:[40,40,40])}catch(e){}
- mark(q,{score:r.score,ok:r.ok,line:"Entendi: “"+r.heard+"”",speak:true})}
+ mark(q,{score:r.score,ok:r.ok,free:r.free,line:"Entendi: “"+r.heard+"”"+(r.free&&r.free.some(Boolean)?" Nomes próprios não contam na nota.":""),speak:true})}
 function hintFor(q){const c=q.c,ws=c.en.split(/\s+/);if(q.type==="cloze"||q.type==="typecloze")return "A palavra que falta começa com “"+q.right[0]+"” e tem "+q.right.length+" letras.";return "A frase tem "+ws.length+" palavras e começa com “"+ws[0]+"”. Ouça de novo com atenção."}
 function sheetFor(q){const c=q.c,r=q.res,pct=Math.round(r.score*100),cls=pct>=90?"good":pct>=60?"mid":"bad";
  if(!sess.test&&!q.hintUsed&&r.score<0.75&&["build","dictate","cloze","typecloze","listen"].includes(q.type)){
@@ -1007,7 +1020,7 @@ news?"NEWS SINCE THE LAST CALL: "+news+" Mention this progress in one short sent
 "LESSON FLOW: 1) Greet him and say in Portuguese, in one sentence, what you two will practise. 2) Teach one target sentence: say it in English, say what it means, ask him to repeat. 3) Ask a simple question in English that makes him use it about his own life. 4) After he manages, connect to the next sentence or go deeper with a follow-up question. Every 4 or 5 turns, do a tiny role play. If he brings another subject, follow it and keep teaching inside it. When he says goodbye, recap in Portuguese up to 3 things to remember.",
 "HOLD HIS HAND: every turn of yours ends with a clear next step: repeat this, answer this, or complete this. Never leave him not knowing what to say. If he is stuck, silent, answers with one word or mixes Portuguese, give him the start of the answer. Example: 'Tenta assim: I work with... e completa com o que você faz.'",
 "CORRECTION: listen to his real voice. When he uses a wrong word, wrong grammar, or a pronunciation that would confuse people, stop and help before moving on, in Portuguese: say what you heard, say the better way, why in a few words, and ask him to try again. Example: 'Quase! Você falou I have 30 years. Para idade, em inglês usamos o verbo to be: I am 30 years old. Tenta de novo.' For pronunciation, explain with sounds a Brazilian knows. Example: 'think é com a língua entre os dentes, não é tink'. Pick only the most important mistake of the turn. Ask for at most 2 new tries, then move on kindly. If he got it right, say what was good in a few words and continue. Never say it was right when it was wrong. If you did not understand him, say so and offer two options of what he may have meant.",
-"STYLE: natural spoken voice, 2 to 4 short sentences per turn, one task at a time, no lists. He pauses to think, so be patient. Messages in square brackets come from the app, not from him: follow them and do not mention them. Never teach swear words or sexual content."].filter(Boolean).join("\n")}
+"NAMES: Marlon and Minas Gerais are Portuguese names. His Brazilian pronunciation of them is correct, so never correct it. STYLE: natural spoken voice, 2 to 4 short sentences per turn, one task at a time, no lists. He pauses to think, so be patient. Messages in square brackets come from the app, not from him: follow them and do not mention them. Never teach swear words or sexual content."].filter(Boolean).join("\n")}
 async function liveModels(key){let ok=[];try{const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",{headers:{"x-goog-api-key":key}});if(r.ok)ok=((await r.json()).models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("bidiGenerateContent")).map(x=>x.name.replace("models/",""))}catch(e){}
  ok=ok.filter(n=>/live|native-audio/i.test(n)&&!/(translate|extended|duplex|music|lyria|robotics)/i.test(n));const v=n=>{const m=n.match(/gemini-(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0};
  ok.sort((a,b)=>(/preview/.test(a)?1:0)-(/preview/.test(b)?1:0)||v(b)-v(a)||a.length-b.length);return ok.length?ok.slice(0,4):["gemini-4-live","gemini-live-1","gemini-3.8-live"]}
@@ -1092,7 +1105,7 @@ function wav16(buf){const sr=16000,len=Math.floor(buf.duration*sr),off=new Offli
   for(let i=0;i<d.length;i++){const x=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true)}
   let bin="";const u=new Uint8Array(b);for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(bin)})}
 async function analyzeAudio(b64,text){
- const prompt="Você é uma professora de pronúncia de inglês americano. O aluno é brasileiro (Minas Gerais), nível A2. Ele deveria dizer exatamente esta frase: \""+text+"\". Escute o áudio e compare com a frase. Seja honesta e firme, sem inflar a nota: aponte o que realmente soou errado (por exemplo th virando t ou f, -ed final, vogais, contrações, ritmo). Se o áudio estiver vazio, com ruído ou sem a frase, diga isso e dê nota 0. Responda SOMENTE em JSON com este formato: {\"nota\":0-100,\"entendi\":\"o que você ouviu, em inglês\",\"palavras\":[{\"palavra\":\"...\",\"ok\":true|false,\"problema\":\"em português, curto, só se ok=false\",\"dica\":\"em português: como mover a boca/língua, só se ok=false\"}],\"resumo\":\"1 a 2 frases em português com o principal ponto a melhorar\"}. A lista palavras deve ter todas as palavras da frase, na ordem.";
+ const prompt="Você é uma professora de pronúncia de inglês americano. O aluno é brasileiro (Minas Gerais), nível A2. Ele deveria dizer exatamente esta frase: \""+text+"\". Nomes próprios (Marlon, Minas Gerais, Taylor Swift e outros) podem ser ditos com pronúncia brasileira: marque como ok e não desconte. Escute o áudio e compare com a frase. Seja honesta e firme, sem inflar a nota: aponte o que realmente soou errado (por exemplo th virando t ou f, -ed final, vogais, contrações, ritmo). Se o áudio estiver vazio, com ruído ou sem a frase, diga isso e dê nota 0. Responda SOMENTE em JSON com este formato: {\"nota\":0-100,\"entendi\":\"o que você ouviu, em inglês\",\"palavras\":[{\"palavra\":\"...\",\"ok\":true|false,\"problema\":\"em português, curto, só se ok=false\",\"dica\":\"em português: como mover a boca/língua, só se ok=false\"}],\"resumo\":\"1 a 2 frases em português com o principal ponto a melhorar\"}. A lista palavras deve ter todas as palavras da frase, na ordem.";
  const j=await gem((model,mode)=>JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:"audio/wav",data:b64}}]}],generationConfig:genCfg(model,mode,{responseMimeType:"application/json",temperature:0.2})}),m=>{labMsg="Analisando com "+m+"...";const l=$("#lablab");if(l)l.textContent=labMsg});
  try{const o=JSON.parse(textOf(j).replace(/^```json\s*|```$/g,""));o._model=j._model;return o}catch(e){throw new Error("A resposta veio num formato estranho. Grave de novo.")}}
 function viewLab(a){
@@ -1443,12 +1456,12 @@ function viewExam(a){
   if(!exam.sel&&!it._auto){it._auto=1;setTimeout(()=>{if(exam&&exam.items[exam.i]===it&&!exam.sel)hearPlay(it)},350)}}
  else if(it.kind==="speak"){
   st.append(h("div",{class:"ask"},it.hum?"Ouça e repita logo em seguida, imitando o ritmo":"Leia em voz alta"),h("div",{class:"say"},it.c.en),h("div",{class:"ptsub"},it.c.pt),h("div",{class:"round"},h("button",{"aria-label":"Ouvir",onclick:()=>it.hum?playHuman(it.hum):say(it.c.en,false)},"🔊")));
-  if(r)st.append(h("div",{class:"tip"},"Entendi: “"+r.heard+"” · "+Math.round(r.score*100)+"%"));
+  if(r)st.append(h("div",{class:"tip"},"Entendi: “"+r.heard+"” · "+Math.round(r.score*100)+"%"+(r.free&&r.free.some(Boolean)?" · Nomes próprios não contam na nota.":"")));
   a.append(st);const box=h("div",{class:"micbox"});
   if(!r){const lab=h("div",{class:"miclabel"},"Toque e fale"),btn=h("button",{class:"mic","aria-label":"Falar"},"🎤");let on=false,last=null;
    btn.onclick=()=>{if(on){stopRec();return}on=true;last=null;btn.classList.add("on");setIco(btn,"stop",36);lab.textContent="Gravando... fale com calma e toque de novo quando terminar";
     recCancelUI(btn,lab,()=>{on=false;last=null;setIco(btn,"mic",36);btn.classList.remove("on")});listen(ev=>{if(ev.alts)last=ev.alts;if(ev.err){on=false;setIco(btn,"mic",36);btn.classList.remove("on");lab.textContent="Não ouvi. Toque e fale de novo.";return}
-     if(ev.end){on=false;setIco(btn,"mic",36);btn.classList.remove("on");if(last){exam.res=compare(it.c.en,last);render()}else lab.textContent="Não ouvi nada. Toque e fale de novo."}})};
+     if(ev.end){on=false;setIco(btn,"mic",36);btn.classList.remove("on");if(last){exam.res=compareSpoken(it.c.en,last);render()}else lab.textContent="Não ouvi nada. Toque e fale de novo."}})};
    box.append(btn,lab,h("button",{class:"link",style:"padding:0;font-size:13px;color:var(--mut)",onclick:()=>examNext(0)},"Pular"))}
   else box.append(h("button",{class:"btn pri full",onclick:()=>examNext(r.score)},"Próxima"));
   a.append(box)}}
