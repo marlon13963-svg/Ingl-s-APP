@@ -8,6 +8,9 @@ App pessoal de inglês do Marlon (brasileiro, iniciante, fala por voz com a IA).
 - Deploy: `git push` na branch `main`, publica em 1 a 2 minutos.
 
 ## O que já tem
+- Telas: Início (`viewHome`: treino do dia e trilha, com só o nível atual aberto), Treinar (`viewPractice`: escuta, sons, shadowing, pronúncia, palavras, prova, testes, vídeos), Teacher, Progresso (`viewProg`: só a evolução) e Configurações (`viewConf`, no botão do topo: meta, chave, cópia do progresso, plano, metodologia).
+- Regras de design: um só botão principal por tela no Início, área de toque de 48 px, texto de apoio com 14 a 15 px, contraste mínimo 4,5:1 (`--btn` é o degradê dos botões). Ícones de botão são SVG em `ICP`/`ico()`; em `h()`, um emoji de `ICE` dentro de botão vira ícone.
+- Cópia do progresso: baixar e restaurar em Configurações (sem a chave do Gemini).
 - Trilha A1 a B1.2 (301 frases em unidades), nivelamento, testes de checkpoint, prova completa (leitura, uso, escuta, fala, escrita), treino de sons, shadowing, escrita guiada e conversa com a Teacher (Gemini).
 - Repetição espaçada (1 dia, 3 dias, ~7, ~16; erro volta em 10 min) e reforço dentro da sessão.
 - Fala rápida do inglês americano em todas as frases (gonna, wanna, ligações ‿, T virando D). Mostra dois jeitos: 💼 educada (`POLITE`: contrações e ligações, ex.: meet‿you) e 🙂/😎 do dia a dia ou bem informal (`FASTRULES`, `VERYINF`, ex.: meet ya).

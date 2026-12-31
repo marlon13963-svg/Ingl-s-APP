@@ -3,7 +3,8 @@
 <meta name="theme-color" content="#120a10"><meta name="mobile-web-app-capable" content="yes">
 <title>Teacher English</title>
 <style>
-:root{--bg:#120a10;--s1:#1c1017;--s2:#27161f;--line:#3a2432;--tx:#f8eff3;--mut:#b79ca9;--mag:#e0237c;--magd:#a31660;--ora:#ff7a1a;--ok:#2fd18b;--okbg:#0f3a2b;--mid:#ffb23e;--midbg:#43300d;--bad:#ff5a5f;--badbg:#44171b}
+.ico{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+:root{--btn:linear-gradient(90deg,#d61f74,#c2410c);--bg:#120a10;--s1:#1c1017;--s2:#27161f;--line:#3a2432;--tx:#f8eff3;--mut:#b79ca9;--mag:#e0237c;--magd:#a31660;--ora:#ff7a1a;--ok:#2fd18b;--okbg:#0f3a2b;--mid:#ffb23e;--midbg:#43300d;--bad:#ff5a5f;--badbg:#44171b}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -19,11 +20,11 @@ body.lesson header.top,body.lesson nav.tabs{display:none}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:#170d13;border-top:1px solid var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{flex:1;background:none;border:0;color:var(--mut);padding:10px 4px 9px;font-size:12px;font-weight:700}
 nav.tabs button.on{color:var(--tx)}
-nav.tabs button.on span{background:linear-gradient(135deg,var(--mag),var(--ora));border-radius:14px}
+nav.tabs button.on span{background:var(--btn);color:#fff;border-radius:14px}
 nav.tabs button span{display:block;width:52px;margin:0 auto 2px;font-size:20px;line-height:30px;border-radius:14px}
 .btn{border:0;border-bottom:4px solid rgba(0,0,0,.4);border-radius:16px;padding:14px 18px;font-weight:800;font-size:16px;background:var(--s2);color:var(--tx);text-transform:none}
 .btn:active{transform:translateY(3px);border-bottom-width:1px}
-.btn.pri{background:linear-gradient(90deg,var(--mag),var(--ora));color:#fff}
+.btn.pri{background:var(--btn);color:#fff}
 .btn.full{width:100%}
 .btn.ghost{background:transparent;border:2px solid var(--line);border-bottom-width:4px}
 .btn.sm{padding:8px 12px;font-size:14px;border-radius:12px;border-bottom-width:3px}
@@ -48,7 +49,7 @@ h3.sec{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.
 .due{display:inline-block;background:var(--ora);color:#1a0b00;font-size:11px;font-weight:800;border-radius:9px;padding:1px 7px;margin-left:6px}
 .banner{background:#3a2210;border:1px solid #6b3d12;color:#ffd9b0;border-radius:14px;padding:11px 13px;font-size:14px;margin-bottom:12px}
 .card{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
-.note{color:var(--mut);font-size:13px}
+.note{color:var(--mut);font-size:15px}
 /* lição */
 .ltop{display:flex;align-items:center;gap:12px;padding:6px 0 4px}
 .ltop .x{background:none;border:0;font-size:22px;color:var(--mut);padding:6px 8px}
@@ -67,7 +68,7 @@ h3.sec{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.
 .round button{width:52px;height:52px;border-radius:50%;border:2px solid var(--line);border-bottom-width:4px;background:var(--s1);font-size:21px}
 .link{background:none;border:0;color:var(--ora);font-weight:800;padding:8px 0;text-align:left}
 .micbox{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 28%);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:4}
-.mic{width:86px;height:86px;border-radius:50%;border:0;border-bottom:5px solid var(--magd);background:linear-gradient(135deg,var(--mag),var(--ora));font-size:34px;color:#fff}
+.mic{width:86px;height:86px;border-radius:50%;border:0;border-bottom:5px solid var(--magd);background:var(--btn);font-size:34px;color:#fff}
 .mic:active{transform:translateY(3px);border-bottom-width:2px}
 .mic.on{background:var(--bad);border-bottom-color:#a02a2e;animation:pulse 1.1s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,90,95,.55)}100%{box-shadow:0 0 0 26px rgba(255,90,95,0)}}
@@ -127,7 +128,7 @@ summary{font-weight:700}
 .toast{position:fixed;left:16px;right:16px;bottom:120px;background:#3a2210;border:1px solid #6b3d12;color:#ffd9b0;border-radius:14px;padding:11px 13px;font-size:14px;z-index:20}
 .keybox input{width:100%;background:var(--s2);border:2px solid var(--line);border-radius:12px;padding:11px;color:var(--tx);font:inherit;margin:8px 0}
 .lab-sel{width:100%;background:var(--s2);border:2px solid var(--line);border-radius:12px;padding:11px;color:var(--tx);font:inherit;margin:6px 0}
-.big-mic{width:88px;height:88px;border-radius:50%;border:0;border-bottom:5px solid var(--magd);background:linear-gradient(135deg,var(--mag),var(--ora));font-size:34px;display:block;margin:10px auto 4px;color:#fff}
+.big-mic{width:88px;height:88px;border-radius:50%;border:0;border-bottom:5px solid var(--magd);background:var(--btn);font-size:34px;display:block;margin:10px auto 4px;color:#fff}
 .big-mic.on{background:var(--bad);animation:pulse 1.1s infinite}
 .hint{background:var(--s1);border:1px dashed var(--line);border-radius:14px;padding:10px 12px;color:var(--mut);font-size:13px;margin-top:14px}
 .err{color:var(--bad);font-weight:700}
@@ -142,9 +143,32 @@ summary{font-weight:700}
 .unit .info{position:absolute;top:8px;right:10px;font-size:17px;padding:2px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .btn:disabled{opacity:.45}
+.btn{min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn.sm{font-size:15px;padding:10px 14px}
+.mini-s,.msg .r button{min-width:48px;min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.ltop .x,.wpx{min-width:48px;min-height:48px}.link{min-height:48px}
+.mic,.big-mic,.round button{display:flex;align-items:center;justify-content:center}
+nav.tabs button{font-size:13px;padding:8px 4px}nav.tabs button span{display:flex;align-items:center;justify-content:center;height:32px}
+.gear{width:48px;height:48px;border:0;background:none;color:var(--mut);display:flex;align-items:center;justify-content:center;border-radius:14px;margin-right:-10px}
+.stats{align-items:center}.pill{display:inline-flex;align-items:center;gap:5px}.pill .ico{color:var(--ora)}
+header.top{padding:2px 0 8px}
+.backrow{display:flex;align-items:center;gap:4px;margin:0 0 10px -12px}.backrow h2{margin:0;font-size:22px}.backrow .gear{margin:0;color:var(--tx)}
+h3.sec{font-size:17px;color:var(--tx);text-transform:none;letter-spacing:0;font-weight:800;margin:24px 2px 10px}
+.hero .k{text-transform:none;letter-spacing:0;font-size:15px}.hero p{font-size:15px}
+.mode{width:100%;margin-bottom:10px;min-height:72px}.modes .mode{margin-bottom:0}.mode small,.unit small{font-size:14px;line-height:1.35;display:block}.mode .mt{flex:1}.mode>.ico{color:var(--mut)}
+.ric,.mode .ic{width:48px;height:48px;border-radius:14px;background:var(--s2);color:#ff9a52;display:flex;align-items:center;justify-content:center;flex:none}
+.lv{background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:4px 14px 14px;margin-bottom:10px}
+.lvh{width:100%;min-height:60px;background:none;border:0;padding:8px 0;display:flex;align-items:center;gap:12px;text-align:left}.lvt{flex:1}.lvt b{display:block;font-size:17px}.lvt small{color:var(--mut);font-size:14px}.lvh>.ico{color:var(--mut)}.lv.open .lvh>.ico{transform:rotate(180deg)}
+.lv .mini{margin-top:0}.lv .units{margin-top:14px}
+.uw{position:relative}.unit{width:100%;height:100%;background:var(--s2);display:flex;flex-direction:column;align-items:flex-start}.unit .mini{width:100%;margin-top:auto;background:var(--bg)}.unit small{margin-bottom:10px}.uic{font-size:26px;line-height:34px;height:34px}.unit b{padding-right:4px}
+.unit.locked{opacity:1;color:var(--mut)}.unit.next{border-color:#f0559a}
+.uw .info{position:absolute;top:2px;right:2px;width:48px;height:48px;border:0;background:none;color:var(--mut);display:flex;align-items:center;justify-content:center}
+.kv{grid-template-columns:1fr 1fr;margin-top:4px}.kv div{font-size:14px;padding:12px}.kv b{font-size:24px}
+.wk div{font-size:13px}.chip,.cnt{font-size:14px}.hint,.tip{font-size:15px}.ring small{font-size:12px}
+details summary{min-height:26px}button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #ff9a52;outline-offset:2px}
 </style></head><body>
 <div id="wrap">
-  <header class="top"><h1>Teacher <b>English</b></h1><div class="stats"><span class="pill" id="st-streak">🔥 0</span><span class="pill" id="st-xp">⭐ 0</span></div></header>
+  <header class="top"><h1>Teacher <b>English</b></h1><div class="stats"><span class="pill" id="st-streak"></span><button class="gear" id="gear" aria-label="Configurações"></button></div></header>
   <div id="banner"></div><main id="app"></main>
 </div>
 <nav class="tabs" id="tabs"></nav>
@@ -430,12 +454,28 @@ try{const r=localStorage.getItem(LSK);if(r)S=Object.assign(S,JSON.parse(r))}catc
 function save(){try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}}
 function gk(){try{return localStorage.getItem(KS)||""}catch(e){return ""}}
 function $(s){return document.querySelector(s)}
-function h(t,a,...k){const e=document.createElement(t);for(const[x,v]of Object.entries(a||{})){if(x==="class")e.className=v;else if(x.startsWith("on"))e.addEventListener(x.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(x,v)}for(const c of k.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)))}return e}
+/* ícones próprios (traço), no lugar dos emojis de botão */
+const ICP={home:"M3 11 12 4l9 7M5.5 9.5V20h13V9.5M10 20v-6h4v6",practice:"M3 9v6M6.5 6v12M17.5 6v12M21 9v6M6.5 12h11",chat:"M4 5h16v11H11l-5 4v-4H4z",chart:"M4 4v16h16M8.5 16v-4M13 16V8M17.5 16v-6",
+gear:"M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4M9 14.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4",
+sound:"M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11",slow:"M3 16.5h13a6.5 6.5 0 0 0-13 0M16 15h2.2a2.3 2.3 0 1 0-2-3.3M5.5 16.5V19M13 16.5V19M9.5 10.2v6.3",
+mic:"M12 3.5a3 3 0 0 0-3 3V12a3 3 0 0 0 6 0V6.5a3 3 0 0 0-3-3M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3",stop:"M7 7h10v10H7z",lock:"M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",book:"M12 6.5C10 5 7 4.5 4 5v13.5c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5M12 6.5V20",
+send:"M4 12 20 4.5 15 20l-3.5-6.5z",x:"M6 6l12 12M18 6 6 18",flag:"M6 21V4h12l-3 4 3 4H6",file:"M6 3.5h8l4 4V20.5H6zM14 3.5v4h4M9 12.5h6M9 16h6",cup:"M5 9h12v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM17 10.5h1.5a2.3 2.3 0 0 1 0 4.6H17M8.5 3.5V6M13 3.5V6",
+pen:"M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5",write:"M4 20h16M5 16l.8-3.5L15 3.5 18 6.5 8.8 15.3z",list:"M9 6h11M9 12h11M9 18h11M4 6l1 1 1.5-2M4 12l1 1 1.5-2M4 18l1 1 1.5-2",ear:"M7 9a5 5 0 0 1 10 0c0 4-4 4.5-4 8a3 3 0 0 1-5.5 1.5M10 9.5a2 2 0 0 1 4 0c0 1.5-1.5 2-2 3",
+phones:"M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H4zM17 14h3v6h-3z",repeat:"M5 11V9.5A2.5 2.5 0 0 1 7.500 7H19M16 4l3 3-3 3M19 13v1.500A2.500 2.500 0 0 1 16.500 17H5M8 14l-3 3 3 3",target:"M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7",
+play:"M8 5v14l11-7z",cards:"M4 8h12v12H4zM8 8V4h12v12h-4",down:"M6 9.5l6 6 6-6",right:"M9.500 6l6 6-6 6",left:"M14.500 6l-6 6 6 6",flame:"M12 3c1 3.500 5.500 5.500 5.500 10.500a5.500 5.500 0 0 1-11 0C6.500 11 8 9.500 8.500 8c1 .5 1.500 1.500 2 2.500C11.500 8.500 12 6 12 3"};
+const ICE={"🔊":"sound","🐢":"slow","🎤":"mic","⏹":"stop","🔒":"lock","📘":"book","➤":"send","✕":"x","🏁":"flag","💬":"chat","📄":"file","☕":"cup","✏️":"pen","✍️":"write","📝":"list"};
+function ico(n,sz){const e=document.createElementNS("http://www.w3.org/2000/svg","svg");for(const[k,v]of Object.entries({viewBox:"0 0 24 24",width:sz||22,height:sz||22,class:"ico","aria-hidden":"true"}))e.setAttribute(k,v);const q=document.createElementNS("http://www.w3.org/2000/svg","path");q.setAttribute("d",ICP[n]);e.append(q);return e}
+function setIco(b,n,sz){b.textContent="";b.append(ico(n,sz))}
+function h(t,a,...k){const e=document.createElement(t);for(const[x,v]of Object.entries(a||{})){if(x==="class")e.className=v;else if(x.startsWith("on"))e.addEventListener(x.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(x,v)}
+ const sw=t==="button"||e.className==="ic",sz=/\b(mic|big-mic)\b/.test(e.className)?36:e.className==="ic"?28:22;
+ for(const c of k.flat()){if(c==null||c===false)continue;if(c.nodeType){e.append(c);continue}let x=String(c);
+  if(sw){const m=Object.keys(ICE).find(q=>x.startsWith(q));if(m){e.append(ico(ICE[m],sz));x=x.slice(m.length).trim();if(!x)continue}}
+  e.append(document.createTextNode(x))}return e}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const byId=id=>DECK.find(c=>c.id===id);
 function dstr(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function today(){return dstr(new Date())}
-function paintStats(){$("#st-streak").textContent="🔥 "+S.streak;$("#st-xp").textContent="⭐ "+S.xp}
+function paintStats(){const e=$("#st-streak");e.textContent="";e.append(ico("flame",18),S.streak+(S.streak===1?" dia":" dias"))}
 function addMin(m){const t=today();S.mins=(S.mins||0)+m;S.dmin=S.dmin||{};S.dmin[t]=(S.dmin[t]||0)+m}
 function bump(){addMin(0.4);const t=today();if(S.last!==t){S.streak=S.last===dstr(new Date(Date.now()-DAY))?S.streak+1:1;S.last=t}S.days[t]=(S.days[t]||0)+1;paintStats()}
 let toastT=0;
@@ -544,7 +584,11 @@ function keyCard(after){const inp=h("input",{type:"password",placeholder:"Cole a
    gk()?h("button",{class:"btn sm",onclick:()=>{try{localStorage.removeItem(KS);localStorage.removeItem(MS)}catch(e){}after()}},"Apagar chave"):null))}
 /* ---------- navegação ---------- */
 let tab="treino",sess=null;
-const TABS=[["treino","🏠","Início"],["prof","💬","Teacher"],["lab","🎙️","Pronúncia"],["prog","📈","Progresso"]];
+const TABS=[["treino","home","Início"],["pratica","practice","Treinar"],["prof","chat","Teacher"],["prog","chart","Progresso"]];
+/* backTab: aba para onde voltar quando a prova ou revisão aberta em Treinar termina */
+let backTab=null,confFrom="treino";const openLv={};
+function fromPractice(fn){backTab="pratica";tab="treino";fn();if(!exam&&!sess&&!wrev)render()}
+function backRow(t,to){return h("div",{class:"backrow"},h("button",{class:"gear","aria-label":"Voltar",onclick:()=>{stopRec();tab=to;render()}},ico("left",24)),h("h2",{},t))}
 const TYPELAB={repeat:"ouça e repita",recall:"de cabeça",build:"monte a frase",dictate:"ditado",cloze:"complete",typecloze:"escreva a palavra",listen:"escute e entenda"};
 const GOAL=10;
 function svgNS(t,a){const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const[k,v]of Object.entries(a))e.setAttribute(k,v);return e}
@@ -552,13 +596,15 @@ function ring(pct,size,center,sub){const r=size/2-8,c=2*Math.PI*r,id="rg"+size;c
  const g=svgNS("linearGradient",{id,x1:"0",y1:"0",x2:"1",y2:"1"});g.append(svgNS("stop",{offset:"0","stop-color":"#e0237c"}),svgNS("stop",{offset:"1","stop-color":"#ff7a1a"}));
  const d=svgNS("defs",{});d.append(g);s.append(d,svgNS("circle",{cx:size/2,cy:size/2,r,fill:"none",stroke:"#27161f","stroke-width":9}),svgNS("circle",{cx:size/2,cy:size/2,r,fill:"none",stroke:"url(#"+id+")","stroke-width":9,"stroke-linecap":"round","stroke-dasharray":c,"stroke-dashoffset":c*(1-Math.min(1,pct))}));
  return h("div",{class:"ring",style:"width:"+size+"px;height:"+size+"px"},s,h("div",{},center,sub?h("small",{},sub):null))}
-function drawTabs(){const n=$("#tabs");n.textContent="";for(const[k,i,l]of TABS)n.append(h("button",{class:tab===k?"on":"",onclick:()=>{stopRec();tab=k;render()}},h("span",{},i),l))}
+function drawTabs(){const n=$("#tabs"),cur=tab==="lab"?"pratica":tab;n.textContent="";for(const[k,i,l]of TABS)n.append(h("button",{class:cur===k?"on":"","aria-current":cur===k?"page":null,onclick:()=>{stopRec();if(k==="treino"){wrev=null;noteTh=null;backTab=null}tab=k;render()}},h("span",{},ico(i,24)),l));
+ const g=$("#gear");if(!g.firstChild){g.append(ico("gear",24));g.onclick=()=>{if(tab!=="conf"){stopRec();confFrom=tab;tab="conf";render()}}}}
 function render(){cancelRec();closeWord();
+ if(backTab&&!exam&&!sess&&!wrev){if(tab==="treino")tab=backTab;backTab=null}
  const inLesson=(!!sess||!!exam)&&tab==="treino";document.body.classList.toggle("lesson",inLesson);
  drawTabs();paintStats();const a=$("#app");a.textContent="";const b=$("#banner");b.textContent="";
  if(!SRC&&!inLesson)b.append(h("div",{class:"banner"},"Este navegador não tem reconhecimento de voz. Abra no Chrome para falar com o app. Os outros exercícios funcionam normalmente."));
  else if(!micOK&&!inLesson)b.append(h("div",{class:"banner"},"O microfone está bloqueado. Toque no cadeado ao lado do endereço e permita o microfone para este site."));
- if(tab==="treino"){sess?viewLesson(a):exam?viewExam(a):wrev?viewWordRev(a):viewHome(a)}else if(tab==="prof")viewProf(a);else if(tab==="lab")viewLab(a);else viewProg(a);
+ if(tab==="treino"){sess?viewLesson(a):exam?viewExam(a):wrev?viewWordRev(a):viewHome(a)}else if(tab==="prof")viewProf(a);else if(tab==="lab")viewLab(a);else if(tab==="pratica")viewPractice(a);else if(tab==="conf")viewConf(a);else viewProg(a);
  window.scrollTo(0,0)}
 const FREQ=["the", "be", "to", "of", "and", "a", "in", "that", "have", "I", "it", "for", "not", "on", "with", "he", "as", "you", "do", "at", "this", "but", "his", "by", "from", "they", "we", "say", "her", "she", "or", "an", "will", "my", "one", "all", "would", "there", "their", "what", "so", "up", "out", "if", "about", "who", "get", "which", "go", "me", "when", "make", "can", "like", "time", "no", "just", "him", "know", "take", "people", "into", "year", "your", "good", "some", "could", "them", "see", "other", "than", "then", "now", "look", "only", "come", "its", "over", "think", "also", "back", "after", "use", "two", "how", "our", "work", "first", "well", "way", "even", "new", "want", "because", "any", "these", "give", "day", "most", "us", "is", "are", "was", "were", "been", "has", "had", "did", "does", "am", "said", "made", "going", "thing", "need", "feel", "try", "ask", "tell", "call", "find", "put", "mean", "keep", "let", "begin", "seem", "help", "talk", "turn", "start", "show", "hear", "play", "run", "move", "live", "believe", "bring", "happen", "write", "sit", "stand", "lose", "pay", "meet", "include", "continue", "set", "learn", "change", "lead", "understand", "watch", "follow", "stop", "create", "speak", "read", "allow", "add", "spend", "grow", "open", "walk", "win", "offer", "remember", "love", "consider", "appear", "buy", "wait", "serve", "send", "expect", "build", "stay", "fall", "cut", "reach", "remain", "many", "much", "more", "very", "too", "here", "where", "why", "still", "never", "always", "again", "down", "off", "home", "long", "great", "little", "old", "big", "right", "small", "large", "next", "early", "young", "important", "few", "bad", "same", "able", "man", "woman", "child", "world", "life", "hand", "part", "place", "case", "week", "company", "system", "question", "number", "night", "point", "water", "room", "mother", "area", "money", "story", "fact", "month", "lot", "study", "book", "eye", "job", "word", "business", "side", "kind", "head", "house", "service", "friend", "father", "power", "hour", "game", "line", "end", "car", "city", "name", "team", "minute", "idea", "body", "information", "face", "level", "door", "health", "person", "art", "war", "history", "party", "result", "morning", "reason", "moment", "air", "teacher"];
 /* ---------- progressão: níveis, desbloqueio, fila do dia ---------- */
@@ -597,31 +643,62 @@ function viewNote(a){const u=UNIT(noteTh),cs=DECK.filter(c=>c.th===noteTh).slice
 function viewHome(a){
  if(noteTh)return viewNote(a);
  const q=buildQueue(),done=Math.round((S.dmin&&S.dmin[today()])||0),hr=new Date().getHours(),hi=hr<12?"Bom dia":hr<18?"Boa tarde":"Boa noite",nx=nextUnit();
- const title=q.all.length?(q.due.length?q.due.length+" revisão"+(q.due.length>1?"ões":"")+(q.fresh.length?" + "+q.fresh.length+" novas":""):q.fresh.length+" frases novas"):"Meta do dia em dia";
+ const title=q.all.length?(q.due.length?q.due.length+" revis"+(q.due.length>1?"ões":"ão")+(q.fresh.length?" + "+q.fresh.length+(q.fresh.length>1?" novas":" nova"):""):q.fresh.length+(q.fresh.length>1?" frases novas":" frase nova")):"Meta do dia em dia";
  a.append(h("div",{class:"hero"},ring(done/(S.goalMin||30),92,String(Math.min(done,999)),"de "+(S.goalMin||30)+" min"),
   h("div",{class:"t"},h("div",{class:"k"},hi+", Marlon"),h("h2",{},title),
    h("p",{},q.all.length?(nx?"Tema atual: "+nx.th+". ":"")+"Uns "+Math.max(3,Math.round(q.all.length*0.8))+" min.":"Converse com a Teacher para praticar mais."),
    q.all.length?h("button",{class:"btn pri",onclick:()=>startLesson(q.all,"Treino de hoje")},"Começar"):h("button",{class:"btn pri",onclick:()=>{tab="prof";render()}},"Falar com a Teacher"))));
- if(!S.placement)a.append(h("div",{class:"card"},h("b",{},"🎯 Qual é o meu nível?"),h("p",{class:"note"},"Teste de 18 perguntas, uns 4 minutos. Ele mostra por onde começar e libera os níveis que você já domina."),h("button",{class:"btn sm pri",onclick:startPlacement},"Fazer o teste de nível")));
- else{const el=estLevel();a.append(h("p",{class:"note"},"Seu nível: "+(el||"–")+" · ",h("span",{class:"link",style:"display:inline;padding:0;cursor:pointer",role:"button",onclick:startPlacement},"refazer teste de nível")))}
- wordsCard(a);
- a.append(h("div",{class:"card"},h("b",{},"📋 Prova completa"),h("p",{class:"note"},"No estilo das provas oficiais: leitura, uso da língua, escuta, fala e escrita. ~20 min. Estima seu nível na escala A1 a C2."+(S.exams&&S.exams.length?" Última: "+S.exams[S.exams.length-1].est+".":"")),h("div",{class:"row"},h("button",{class:"btn sm pri",onclick:()=>startExam("full")},"Fazer a prova"),S.lastRep?h("button",{class:"btn sm",onclick:openReport},"📄 Último relatório"):null,h("button",{class:"btn sm",onclick:()=>startExam("hear")},"🎧 Escuta com voz humana"),h("button",{class:"btn sm",onclick:()=>startExam("pairs")},"👂 Treino de sons"),h("button",{class:"btn sm",onclick:()=>startExam("shadow")},"🗣️ Shadowing"))));
- a.append(h("div",{class:"card"},h("b",{},"📺 Ouvir inglês de verdade (fora do app)"),h("p",{class:"note"},"Vídeos e áudios curtos com legenda em inglês ajudam escuta e vocabulário. Escolha algo que você gosta. Quando terminar, registre os minutos."),
+ if(!S.placement)a.append(listRow("target","Qual é o meu nível?","18 perguntas, uns 4 minutos. Libera o que você já sabe.",startPlacement));
+ {const d=wordsDue().length;if(d)a.append(listRow("cards","Minhas palavras",d+(d>1?" palavras":" palavra")+" para revisar agora",startWords))}
+ const curLv=(nx||UNITS[UNITS.length-1]).lv;a.append(h("h3",{class:"sec"},"Sua trilha"));
+ LEVELS.forEach((L,li)=>{const unl=levelUnlocked(li),cs=lvCards(L.id),got=cs.filter(learnedF).length,open=openLv[L.id]!=null?openLv[L.id]:L.id===curLv,ld=cs.filter(c=>S.cards[c.id]&&S.cards[c.id].due<=Date.now()).length;
+  const box=h("section",{class:"lv"+(open?" open":"")});a.append(box);
+  box.append(h("button",{class:"lvh","aria-expanded":String(open),onclick:()=>{const y=scrollY;openLv[L.id]=!open;render();window.scrollTo(0,y)}},h("span",{class:"lvt"},h("b",{},L.id+" · "+L.name.split(" · ")[1]),h("small",{},(S.passed[L.id]?"Concluído · ":"")+got+" de "+cs.length+" frases"+(unl?"":" · bloqueado")+(ld&&!open?" · "+ld+" para revisar":""))),ico(unl?"down":"lock",22)),
+   h("div",{class:"mini"},h("i",{style:"width:"+Math.round(got/cs.length*100)+"%"})));
+  if(!open)return;
+  const grid=h("div",{class:"units"});
+  for(const u of lvUnits(L.id)){const us=DECK.filter(c=>c.th===u.th),g=us.filter(learnedF).length,due=us.filter(c=>S.cards[c.id]&&S.cards[c.id].due<=Date.now()).length,lock=!unitUnlocked(u.th),isN=nx&&nx.th===u.th;
+   const tile=h("button",{class:"unit"+(lock?" locked":"")+(isN?" next":""),onclick:()=>startUnit(u.th)},h("div",{class:"uic"},lock?ico("lock",26):u.ic),h("b",{},u.th),h("small",{},lock?"Bloqueada":g+" de "+us.length+(due?" · "+due+" para revisar":"")),h("div",{class:"mini"},h("i",{style:"width:"+Math.round(g/us.length*100)+"%"})));
+   const w=h("div",{class:"uw"},tile);if(!lock)w.append(h("button",{class:"info","aria-label":"Explicação: "+u.th,onclick:()=>{noteTh=u.th;render()}},ico("book",22)));grid.append(w)}
+  box.append(grid);
+  const row=h("div",{class:"row",style:"margin-top:10px"}),few=!unl||frac(cs,learnedF)<0.5;
+  row.append(h("button",{class:"btn sm",disabled:few,onclick:()=>startCheckpoint(L.id)},"🏁 Teste do nível"));
+  if(gk())row.append(h("button",{class:"btn sm",disabled:few,onclick:()=>{tab="prof";startMode("nivel:"+L.id)}},"💬 Conversa-teste"+(S.conv[L.id]?" ("+S.conv[L.id].n+"/8)":"")));
+  box.append(row);if(few)box.append(h("p",{class:"note",style:"margin:8px 0 0"},"O teste abre quando você aprender metade das frases deste nível."))})}
+function listRow(ic,t,d,fn){return h("button",{class:"mode",onclick:fn},h("div",{class:"ric"},ico(ic,26)),h("div",{class:"mt"},h("b",{},t),h("small",{},d)),ico("right",20))}
+function startWords(){const d=wordsDue();if(!d.length)return;closeWord();wrev={q:shuffle(d).slice(0,15),i:0,show:false,ok:0};if(tab!=="treino")tab="treino";render()}
+/* ---------- treinar: tudo que não é a trilha do dia ---------- */
+const PLAN=["Escuta fora do app (vídeo ou podcast)","Revisão do dia + 1 unidade nova","Escuta com voz humana + treino de sons","Revisão + conversa com a Teacher","Shadowing + unidade nova","Revisão + escrita guiada","Teste do nível ou prova completa"];
+function viewPractice(a){const ex=S.exams||[],nw=Object.keys(S.vocab||{}).length,d=wordsDue().length,g=(t,...x)=>a.append(h("h3",{class:"sec"},t),h("div",{class:"modes"},...x));
+ a.append(h("div",{class:"tip"},h("b",{},"Sugestão de hoje: "),PLAN[new Date().getDay()]+"."));
+ g("Ouvir",listRow("phones","Escuta com voz humana","Ouça uma pessoa de verdade e escolha o significado",()=>fromPractice(()=>startExam("hear"))),listRow("ear","Treino de sons","Diferencie sons parecidos, como ship e sheep",()=>fromPractice(()=>startExam("pairs"))));
+ g("Falar",listRow("repeat","Shadowing","Repita logo depois da voz, copiando o ritmo",()=>fromPractice(()=>startExam("shadow"))),listRow("mic","Pronúncia com IA","A IA escuta seu áudio e aponta cada palavra",()=>{tab="lab";render()}));
+ if(nw)g("Revisar",listRow("cards","Minhas palavras",nw+(nw>1?" salvas":" salva")+" · "+(d?d+" para revisar agora":"nenhuma para revisar agora"),()=>{if(d)fromPractice(startWords);else toast("Nenhuma palavra para revisar agora. Elas voltam no dia certo.")}));
+ g("Medir seu nível",listRow("list","Prova completa",(ex.length?"Última: "+ex[ex.length-1].est+". ":"")+"Leitura, gramática, escuta, fala e escrita. ~20 min",()=>fromPractice(()=>startExam("full"))),
+  S.lastRep?listRow("file","Último relatório","Onde você errou, por quê e o que treinar",()=>fromPractice(openReport)):null,
+  listRow("target",S.placement?"Refazer teste de nível":"Teste de nível","18 perguntas, uns 4 minutos",()=>fromPractice(startPlacement)));
+ a.append(h("h3",{class:"sec"},"Inglês de verdade"));
+ a.append(h("div",{class:"card"},h("b",{},"Vídeos e áudios fora do app"),h("p",{class:"note"},"Veja algo de que você gosta, com legenda em inglês. Depois registre os minutos."),
  h("div",{class:"row"},h("a",{class:"btn sm",href:"https://learningenglish.voanews.com/",target:"_blank",rel:"noopener"},"VOA Learning English"),h("a",{class:"btn sm",href:"https://www.youtube.com/voalearningenglish",target:"_blank",rel:"noopener"},"Vídeos no YouTube")),
  h("div",{class:"row",style:"margin-top:8px"},...[10,20,30].map(m=>h("button",{class:"btn sm",onclick:()=>{S.inputMin=(S.inputMin||0)+m;addMin(m);bump();save();toast("+"+m+" min de escuta registrados.");render()}},"+"+m+" min assisti")))));
- a.append(h("div",{class:"row",style:"align-items:center;margin:6px 0"},h("span",{class:"note"},"Meta de hoje: "+(S.goalMin||30)+" min"),h("button",{class:"btn sm","aria-label":"Diminuir meta",onclick:()=>{S.goalMin=Math.max(5,(S.goalMin||30)-5);save();render()}},"−5"),h("button",{class:"btn sm","aria-label":"Aumentar meta",onclick:()=>{S.goalMin=Math.min(120,(S.goalMin||30)+5);save();render()}},"+5")));
- LEVELS.forEach((L,li)=>{const unl=levelUnlocked(li),cs=lvCards(L.id),got=cs.filter(learnedF).length;
-  a.append(h("h3",{class:"sec"},L.id+" · "+L.name.split(" · ")[1]+(S.passed[L.id]?" ✓":"")),h("div",{class:"mini",style:"margin:-4px 0 10px"},h("i",{style:"width:"+Math.round(got/cs.length*100)+"%"})));
-  const grid=h("div",{class:"units"});
-  for(const u of lvUnits(L.id)){const us=DECK.filter(c=>c.th===u.th),g=us.filter(learnedF).length,due=us.filter(c=>S.cards[c.id]&&S.cards[c.id].due<=Date.now()).length,lock=!unitUnlocked(u.th);
-   const tile=h("button",{class:"unit"+(lock?" locked":"")+(nx&&nx.th===u.th?" next":""),onclick:()=>startUnit(u.th)},h("div",{class:"ic"},lock?"🔒":u.ic),h("b",{},u.th,due?h("span",{class:"due"},due):null),h("small",{},lock?"bloqueada":(nx&&nx.th===u.th?"próxima · ":"")+g+"/"+us.length),h("div",{class:"mini"},h("i",{style:"width:"+Math.round(g/us.length*100)+"%"})));
-   if(!lock)tile.append(h("span",{class:"info",role:"button","aria-label":"Explicação",onclick:e=>{e.stopPropagation();noteTh=u.th;render()}},"📘"));grid.append(tile)}
-  a.append(grid);
-  const row=h("div",{class:"row",style:"margin-top:10px"});
-  row.append(h("button",{class:"btn sm",disabled:!unl||frac(cs,learnedF)<0.5,onclick:()=>startCheckpoint(L.id)},"🏁 Teste do nível"));
-  if(gk())row.append(h("button",{class:"btn sm",disabled:!unl||frac(cs,learnedF)<0.5,onclick:()=>{tab="prof";startMode("nivel:"+L.id)}},"💬 Conversa-teste"+(S.conv[L.id]?" ("+S.conv[L.id].n+"/8)":"")));
-  a.append(row)});
- a.append(h("div",{class:"hint"},"Dica: no Chrome, toque nos três pontinhos e em Adicionar à tela inicial. O app abre em tela cheia."))}
+}
+/* ---------- configurações ---------- */
+function viewConf(a){a.append(backRow("Configurações",confFrom==="conf"?"treino":confFrom));
+ const gm=S.goalMin||30,set=n=>{S.goalMin=Math.max(5,Math.min(120,gm+n));save();render()};
+ a.append(h("div",{class:"card frow",style:"margin:0 0 10px"},h("div",{},h("b",{},"Meta por dia"),h("div",{class:"note"},gm+" minutos")),h("div",{class:"row"},h("button",{class:"btn sm","aria-label":"Diminuir meta",onclick:()=>set(-5)},"−5"),h("button",{class:"btn sm","aria-label":"Aumentar meta",onclick:()=>set(5)},"+5"))),keyCard(render));
+ const kb=Math.max(1,Math.round(JSON.stringify(S).length/1024)),file=h("input",{type:"file",accept:".json,application/json",style:"display:none"});
+ file.onchange=async()=>{const f=file.files[0];file.value="";if(!f)return;let o=null;try{o=JSON.parse(await f.text())}catch(e){}
+  const d=o&&o.app==="teacher-english"&&o.data;if(!d||typeof d!=="object"||!d.cards||typeof d.cards!=="object"||Array.isArray(d.cards)){toast("Este arquivo não é uma cópia do app.");return}
+  if(!confirm("Trocar o progresso deste aparelho pelo da cópia de "+(o.date||"data desconhecida")+"? O progresso atual será apagado."))return;
+  try{localStorage.setItem(LSK,JSON.stringify(d));location.reload()}catch(e){toast("Não consegui restaurar a cópia.")}};
+ a.append(h("div",{class:"card"},h("b",{},"Seu progresso"),h("p",{class:"note"},"Fica salvo só neste navegador e ocupa "+kb+" KB. Se você limpar os dados do Chrome ou trocar de celular, ele se perde. Baixe uma cópia de vez em quando. A chave do Gemini não vai na cópia."),
+  h("div",{class:"row"},h("button",{class:"btn sm",onclick:()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({app:"teacher-english",date:today(),data:S})],{type:"application/json"})),l=h("a",{href:u,download:"teacher-english-"+today()+".json"});document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}},"Baixar cópia"),h("button",{class:"btn sm",onclick:()=>file.click()},"Restaurar cópia"),file)));
+ a.append(h("h3",{class:"sec"},"Plano da semana"));
+ const pl=h("div",{class:"card"});[1,2,3,4,5,6,0].forEach(i=>pl.append(h("div",{class:"frow",style:"margin:6px 0"},h("b",{},["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][i]),h("span",{style:"text-align:right"},PLAN[i]))));a.append(pl);
+ a.append(h("h3",{class:"sec"},"Como o app funciona"));
+ const items=[["Revisão espaçada + lembrar de cabeça","Evidência forte, principalmente para vocabulário. Meta-análise (Kim e Webb, 2022): espaçar a revisão deu ganho médio a grande no teste atrasado. O item deve voltar quando já está difícil, mas ainda dá para lembrar. Por isso o app mistura exercícios em que você escreve ou fala de cabeça."],["Treino de sons com várias vozes","Evidência forte (meta-análise de 79 estudos): treinar o ouvido para distinguir sons parecidos com vozes diferentes melhora a percepção e um pouco a pronúncia. É o treino 👂 de sons. Os ganhos crescem com tempo de treino (cerca de 400 minutos no total)."],["Dica antes da resposta","Pesquisas sobre correção (Lyster e Saito, 2010) indicam que levar o aluno a se corrigir funciona melhor do que só mostrar a resposta certa. Por isso o app dá uma dica e pede nova tentativa."],["Escuta com voz humana","Vocabulário frequente cobre quase toda a fala do dia a dia (cerca de 3.000 famílias de palavras para 95% de conversas). Escutar com o texto na mão e repetir ajuda. Por isso a escuta usa gravações de pessoas de verdade."],["Provas no estilo oficial","As provas seguem a estrutura das provas Cambridge A2 e B1 (leitura, uso da língua, escuta e fala), com conteúdo original. A nota é estimativa, não certificado."],["Gramática curta + prática","Explicar a regra ajuda (Norris e Ortega, 2000), mas só junto de muita prática. Por isso cada tema tem uma nota curta e depois exercícios."],["Horas para subir de nível","Passar de A2 para B1 pede cerca de 150 a 220 horas de estudo (A2 cerca de 180 a 200 h e B1 cerca de 350 a 400 h acumuladas, segundo o Cambridge English). É uma média. Os minutos do app são uma estimativa, de cerca de 25 segundos por exercício."],["Palavras mais comuns","A lista é aproximada, montada a partir de palavras muito comuns do inglês. Não é uma lista oficial publicada."],["Limite honesto","Apps sozinhos têm evidência fraca de fluência. Frequência de uso conta mais que minutos. Estudos sobre blocos prontos (chunks) são fracos. Você ainda precisa ouvir inglês fora daqui e falar com pessoas."]];
+ for(const[t,d]of items)a.append(h("details",{},h("summary",{},t),h("p",{class:"note"},d)));
+ a.append(h("p",{class:"note"},"O reconhecimento de voz mostra se o que você disse foi entendido, mas não mede o sotaque som a som. Só a análise por IA escuta o áudio."),h("div",{class:"hint"},"Dica: no Chrome, toque nos três pontinhos e em Adicionar à tela inicial. O app abre em tela cheia."))}
 
 function expand(s){return s.replace(/\bwanna\b/gi,"want to").replace(/\bgotta\b/gi,"have to").replace(/\bkinda\b/gi,"kind of").replace(/\blemme\b/gi,"let me").replace(/\bgimme\b/gi,"give me").replace(/\bdunno\b/gi,"do not know").replace(/\bgotcha\b/gi,"got you").replace(/\btryna\b/gi,"trying to").replace(/\bLet's\b/g,"Let us").replace(/\bwon't\b/gi,"will not").replace(/\bcan't\b/gi,"cannot").replace(/\b(\w+?)n't\b/gi,"$1 not").replace(/\bgonna\b/gi,"going to").replace(/\b(it|that|what|there|here|he|she)'s\b/gi,"$1 is").replace(/\b(\w+)'re\b/gi,"$1 are").replace(/\b(\w+)'ll\b/gi,"$1 will").replace(/\b(\w+)'d\b/gi,"$1 would").replace(/\b(\w+)'ve\b/gi,"$1 have").replace(/\bI'm\b/g,"I am")}
 function cleanW(w){return w.replace(/[^A-Za-z']/g,"")}
@@ -698,10 +775,10 @@ function viewLesson(a){
   else{stage.append(colored(r),h("div",{class:"ptsub"},c.pt),h("div",{class:"note",style:"margin-bottom:6px"},"Toque numa palavra para ouvir só ela."));if(c.tip&&!r)stage.append(h("div",{class:"tip"},"💡 "+c.tip));const fc=formsCard(c);if(fc)stage.append(fc);if(r){const sb=spokenBlock(q);sb&&stage.append(sb)}}
   stage.append(listenRow());
   if(!r){if(micOK){const lab=h("div",{class:"miclabel"},"Toque e fale"),btn=h("button",{class:"mic","aria-label":"Falar"},"🎤");let on=false,last=null;
-    btn.onclick=()=>{if(on){stopRec();return}try{speechSynthesis.cancel()}catch(e){}on=true;last=null;btn.classList.add("on");btn.textContent="⏹";lab.textContent="Gravando... fale com calma e toque de novo quando terminar";
+    btn.onclick=()=>{if(on){stopRec();return}try{speechSynthesis.cancel()}catch(e){}on=true;last=null;btn.classList.add("on");setIco(btn,"stop",36);lab.textContent="Gravando... fale com calma e toque de novo quando terminar";
      listen(ev=>{if(ev.alts)last=ev.alts;
-      if(ev.err){on=false;btn.textContent="🎤";btn.classList.remove("on");if(!micOK){render();return}lab.textContent=ev.err==="no-speech"?"Não ouvi nada. Toque e fale de novo.":"Algo falhou ("+ev.err+"). Toque para tentar de novo.";return}
-      if(ev.end){on=false;btn.textContent="🎤";btn.classList.remove("on");if(last)speakResult(q,last);else lab.textContent="Não ouvi nada. Toque e fale de novo."}})};
+      if(ev.err){on=false;setIco(btn,"mic",36);btn.classList.remove("on");if(!micOK){render();return}lab.textContent=ev.err==="no-speech"?"Não ouvi nada. Toque e fale de novo.":"Algo falhou ("+ev.err+"). Toque para tentar de novo.";return}
+      if(ev.end){on=false;setIco(btn,"mic",36);btn.classList.remove("on");if(last)speakResult(q,last);else lab.textContent="Não ouvi nada. Toque e fale de novo."}})};
     box.append(btn,lab,h("button",{class:"link",style:"padding:0;font-size:13px;color:var(--mut)",onclick:()=>{micOK=false;sess.cur=null;render()}},"Não posso falar agora"))}
    else{box.append(h("div",{class:"miclabel"},"Fale em voz alta e se avalie com honestidade"));const rr=h("div",{class:"self"});
     for(const[g,l,sc]of [["again","Errei",0.2],["hard","Quase",0.7],["good","Acertei",1]])rr.append(h("button",{class:"btn "+(g==="good"?"pri":""),onclick:()=>finishCard(c,sc,g)},l));box.append(rr)}}
@@ -835,7 +912,7 @@ function viewProf(a){
  const sendIt=()=>{const v=inp.value.trim();if(!v||busy)return;chat.push({role:"user",content:v});inp.value="";ask()};
  if(!wr)inp.addEventListener("keydown",e=>{if(e.key==="Enter")sendIt()});
  const mic=h("button",{class:"btn","aria-label":"Falar"},"🎤");
- mic.onclick=()=>{if(rec){stopRec();return}mic.classList.add("rec");mic.textContent="⏹";listen(ev=>{if(ev.alts)inp.value=ev.alts[0];if(ev.err||ev.end){mic.classList.remove("rec");mic.textContent="🎤";if(ev.err&&!micOK)render();else if(ev.end&&inp.value.trim())sendIt()}})};
+ mic.onclick=()=>{if(rec){stopRec();return}mic.classList.add("rec");setIco(mic,"stop",22);listen(ev=>{if(ev.alts)inp.value=ev.alts[0];if(ev.err||ev.end){mic.classList.remove("rec");setIco(mic,"mic",22);if(ev.err&&!micOK)render();else if(ev.end&&inp.value.trim())sendIt()}})};
  a.append(h("div",{class:"inbar"},h("div",{},micOK?mic:null,inp,h("button",{class:"btn pri",onclick:sendIt,disabled:busy},"➤"))));
  setTimeout(()=>window.scrollTo(0,document.body.scrollHeight),0)}
 /* ---------- laboratório de pronúncia (áudio para o Gemini) ---------- */
@@ -851,11 +928,12 @@ async function analyzeAudio(b64,text){
  const j=await gem((model,mode)=>JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:"audio/wav",data:b64}}]}],generationConfig:genCfg(model,mode,{responseMimeType:"application/json",temperature:0.2})}),m=>{labMsg="Analisando com "+m+"...";const l=$("#lablab");if(l)l.textContent=labMsg});
  try{const o=JSON.parse(textOf(j).replace(/^```json\s*|```$/g,""));o._model=j._model;return o}catch(e){throw new Error("A resposta veio num formato estranho. Grave de novo.")}}
 function viewLab(a){
+ a.append(backRow("Pronúncia com IA","pratica"));
  if(!gk()){a.append(keyCard(render),h("p",{class:"note"},"A análise de áudio usa o Gemini com a sua chave gratuita. Sem a chave, o treino de fala nas lições continua funcionando."));return}
  const sel=h("select",{class:"lab-sel",id:"lab-sel"});DECK.forEach(c=>sel.append(h("option",{value:c.id,selected:c.id===labIdx},c.th+": "+c.en)));
  sel.onchange=()=>{labIdx=+sel.value;render()};
  const own=h("textarea",{class:"lab-sel",id:"lab-own",rows:"2",placeholder:"Ou escreva a sua frase em inglês (opcional)"});own.value=labOwn;own.oninput=()=>{labOwn=own.value;$("#lab-t").textContent=labTarget()};
- const card=h("div",{class:"card"},h("b",{},"Analisar a sua pronúncia com IA"),h("p",{class:"note"},"A IA escuta o seu áudio de verdade. Demora alguns segundos. Para feedback instantâneo, use as lições."),sel,own,
+ const card=h("div",{class:"card"},h("p",{class:"note"},"A IA escuta o seu áudio de verdade. Demora alguns segundos. Para feedback instantâneo, use as lições."),sel,own,
   h("div",{class:"say",id:"lab-t",style:"font-size:24px;margin-top:10px"},labTarget()),
   h("div",{class:"row"},h("button",{class:"btn sm",onclick:()=>say(labTarget(),false)},"🔊 Ouvir"),h("button",{class:"btn sm",onclick:()=>say(labTarget(),true)},"🐢 Devagar")));
  const mic=h("button",{class:"big-mic"+(labOn?" on":""),"aria-label":"Gravar"},"🎤");
@@ -883,28 +961,11 @@ async function labToggle(){
 /* ---------- progresso ---------- */
 function viewProg(a){
  const vals=Object.values(S.cards),learned=vals.filter(c=>c.reps>=1).length,solid=vals.filter(c=>c.int>=7).length,dueNow=vals.filter(c=>c.due<=Date.now()).length;
- a.append(h("div",{class:"kv"},h("div",{},h("b",{},learned+"/"+DECK.length),"aprendidas"),h("div",{},h("b",{},solid),"fixadas"),h("div",{},h("b",{},dueNow),"p/ revisar")));
- {const hrs=((S.mins||0))/60,tgt=185;
- a.append(h("h3",{class:"sec"},"Horas de estudo"));
- a.append(h("div",{class:"card"},h("b",{},hrs.toFixed(1).replace(".",",")+" h registradas"),h("span",{class:"note"}," ("+((S.inputMin||0)/60).toFixed(1).replace(".",",")+" h de escuta fora do app)"),
-  h("div",{class:"mini"},h("i",{style:"width:"+Math.min(100,Math.round(hrs/tgt*100))+"%"})),
-  h("p",{class:"note",style:"margin-top:8px"},"Estimativa: passar de A2 para B1 pede cerca de 150 a 220 horas de estudo (A2 cerca de 180 a 200 h e B1 cerca de 350 a 400 h acumuladas, segundo o Cambridge English). Faltam em torno de "+Math.max(0,Math.round(tgt-hrs))+" h. É uma média e varia muito de pessoa para pessoa."),
-  h("p",{class:"note"},"Os minutos do app são uma estimativa (cerca de 25 segundos por exercício).")));
- const sd={};DECK.forEach(c=>{if(S.cards[c.id]&&S.cards[c.id].reps>=1)c.en.split(/\s+/).forEach(w=>sd[stripW(w)]=1)});
- const allw={};DECK.forEach(c=>c.en.split(/\s+/).forEach(w=>allw[stripW(w)]=1));
- const fw=FREQ.map(stripW),got=fw.filter(w=>sd[w]).length,miss=fw.filter(w=>!allw[w]).slice(0,14);
- a.append(h("h3",{class:"sec"},"Palavras mais comuns"));
- a.append(h("div",{class:"card"},h("b",{},got+" de "+FREQ.length+" palavras muito comuns já vistas"),h("div",{class:"mini"},h("i",{style:"width:"+Math.round(got/FREQ.length*100)+"%"})),
-  h("p",{class:"note",style:"margin-top:8px"},"As palavras mais frequentes aparecem em quase todo texto e conversa. Lista aproximada, montada por mim a partir de palavras muito comuns do inglês, não uma lista oficial publicada."),
-  miss.length?h("p",{class:"note"},"Ainda sem frase no app: "+miss.join(", ")+"."):null));
- const gm=S.goalMin||30,wk=[["Seg","Revisão do dia + 1 unidade nova"],["Ter","Escuta com voz humana + treino de sons"],["Qua","Revisão + conversa com a Teacher"],["Qui","Shadowing + unidade nova"],["Sex","Revisão + escrita guiada"],["Sáb","Teste do nível ou prova completa"],["Dom","Escuta fora do app (vídeo ou podcast)"]];
- a.append(h("h3",{class:"sec"},"Plano da semana · "+gm+" min por dia"));
- const pl=h("div",{class:"card"});wk.forEach(([d,t])=>pl.append(h("div",{class:"frow",style:"margin:4px 0"},h("b",{},d),h("span",{style:"text-align:right"},t))));
- pl.append(h("p",{class:"note",style:"margin-top:8px"},"Sessões curtas e diárias funcionam melhor do que uma maratona. Ajuste a meta na tela inicial."));a.append(pl)}
+ a.append(h("div",{class:"kv"},h("div",{},h("b",{},learned+"/"+DECK.length),"aprendidas"),h("div",{},h("b",{},solid),"fixadas"),h("div",{},h("b",{},dueNow),"para revisar"),h("div",{},h("b",{},S.xp),"pontos")));
  a.append(h("h3",{class:"sec"},"Seu nível"));
  const lc=h("div",{class:"card"},h("b",{},"Estimativa: "+(estLevel()||"faça o teste de nível")));
  LEVELS.forEach(L=>{const cs=lvCards(L.id),g=cs.filter(learnedF).length,f=cs.filter(solidF).length;lc.append(h("div",{style:"margin-top:8px"},h("div",{class:"frow"},h("b",{},L.id+(S.passed[L.id]?" ✓":"")),h("span",{class:"note"},g+"/"+cs.length+" aprendidas · "+f+" fixadas"+(S.conv[L.id]&&S.conv[L.id].ok?" · conversa ✓":""))),h("div",{class:"mini"},h("i",{style:"width:"+Math.round(g/cs.length*100)+"%"}))))});
- lc.append(h("p",{class:"note",style:"margin-top:8px"},"É uma estimativa feita com o conteúdo do app, na escala A1 a C2. Para um nível oficial, só provas como TOEFL, IELTS ou Cambridge."));a.append(lc);
+ lc.append(h("p",{class:"note",style:"margin-top:8px"},"Estimativa pelo conteúdo do app. Nível oficial, só com provas como TOEFL, IELTS ou Cambridge."));a.append(lc);
  a.append(h("h3",{class:"sec"},"Últimos 7 dias"));
  const days=[],wk=h("div",{class:"wk"}),names=["D","S","T","Q","Q","S","S"];let mx=1;
  for(let i=6;i>=0;i--){const d=new Date(Date.now()-i*DAY),n=S.days[dstr(d)]||0;mx=Math.max(mx,n);days.push([names[d.getDay()],n])}
@@ -913,11 +974,16 @@ function viewProg(a){
  const ws=Object.entries(S.words).filter(([,v])=>v.seen>=1&&v.miss>0).sort((x,y)=>y[1].miss/y[1].seen-x[1].miss/x[1].seen||y[1].miss-x[1].miss).slice(0,8);
  if(!ws.length)a.append(h("p",{class:"note"},"Ainda sem dados. Faça um treino falando e elas aparecem aqui."));
  for(const[w,v]of ws)a.append(h("div",{class:"card"},h("b",{},w)," ",h("span",{class:"note"},"errou "+v.miss+" de "+v.seen+" vezes"),TIPS[w]?h("div",{class:"note",style:"margin-top:4px"},TIPS[w]):null));
- a.append(h("h3",{class:"sec"},"Nossa metodologia"));
- const items=[["Revisão espaçada + lembrar de cabeça","Evidência forte, principalmente para vocabulário. Meta-análise (Kim e Webb, 2022): espaçar a revisão deu ganho médio a grande no teste atrasado. O item deve voltar quando já está difícil, mas ainda dá para lembrar. Por isso o app mistura exercícios em que você escreve ou fala de cabeça."],["Treino de sons com várias vozes","Evidência forte (meta-análise de 79 estudos): treinar o ouvido para distinguir sons parecidos com vozes diferentes melhora a percepção e um pouco a pronúncia. É o treino 👂 de sons. Os ganhos crescem com tempo de treino (cerca de 400 minutos no total)."],["Dica antes da resposta","Pesquisas sobre correção (Lyster e Saito, 2010) indicam que levar o aluno a se corrigir funciona melhor do que só mostrar a resposta certa. Por isso o app dá uma dica e pede nova tentativa."],["Escuta com voz humana","Vocabulário frequente cobre quase toda a fala do dia a dia (cerca de 3.000 famílias de palavras para 95% de conversas). Escutar com o texto na mão e repetir ajuda. Por isso a escuta usa gravações de pessoas de verdade."],["Provas no estilo oficial","As provas seguem a estrutura das provas Cambridge A2 e B1 (leitura, uso da língua, escuta e fala), com conteúdo original. A nota é estimativa, não certificado."],["Gramática curta + prática","Explicar a regra ajuda (Norris e Ortega, 2000), mas só junto de muita prática. Por isso cada tema tem uma nota curta e depois exercícios."],["Limite honesto","Apps sozinhos têm evidência fraca de fluência. Frequência de uso conta mais que minutos. Estudos sobre blocos prontos (chunks) são fracos. Você ainda precisa ouvir inglês fora daqui e falar com pessoas."]];
- for(const[t,d]of items)a.append(h("details",{},h("summary",{},t),h("p",{class:"note"},d)));
- a.append(h("h3",{class:"sec"},"Configurações"),keyCard(render));
- a.append(h("p",{class:"note"},"O reconhecimento de voz mostra se o que você disse foi entendido, mas não mede o sotaque som a som. Só a análise por IA escuta o áudio."))}
+ const hrs=((S.mins||0))/60,tgt=185;
+ a.append(h("h3",{class:"sec"},"Horas de estudo"));
+ a.append(h("div",{class:"card"},h("b",{},hrs.toFixed(1).replace(".",",")+" h registradas"),h("span",{class:"note"}," ("+((S.inputMin||0)/60).toFixed(1).replace(".",",")+" h de escuta fora do app)"),
+  h("div",{class:"mini"},h("i",{style:"width:"+Math.min(100,Math.round(hrs/tgt*100))+"%"})),
+  h("p",{class:"note",style:"margin:8px 0 0"},"Faltam em torno de "+Math.max(0,Math.round(tgt-hrs))+" h para ir do A2 ao B1. É uma média e varia de pessoa para pessoa.")));
+ const sd={};DECK.forEach(c=>{if(S.cards[c.id]&&S.cards[c.id].reps>=1)c.en.split(/\s+/).forEach(w=>sd[stripW(w)]=1)});
+ const fw=FREQ.map(stripW),got=fw.filter(w=>sd[w]).length;
+ a.append(h("h3",{class:"sec"},"Palavras mais comuns"));
+ a.append(h("div",{class:"card"},h("b",{},got+" de "+FREQ.length+" palavras muito comuns já vistas"),h("div",{class:"mini"},h("i",{style:"width:"+Math.round(got/FREQ.length*100)+"%"})),
+  h("p",{class:"note",style:"margin:8px 0 0"},"São as que mais aparecem em textos e conversas.")));}
 /* ---------- toque na palavra: tradução, salvar e revisar ---------- */
 const wkey=w=>w.toLowerCase().replace(/[’]/g,"'").replace(/^[^a-z]+|[^a-z]+$/g,"");
 function lookupPt(k){if(GLOSS[k])return GLOSS[k];const t=[];
@@ -942,9 +1008,6 @@ async function openWord(raw,ctx){const k=wkey(raw);if(!k)return;closeWord();cons
  catch(e){paint(null,"Não consegui traduzir agora. Tente de novo em instantes.")}}
 let wrev=null;
 function wordsDue(){const n=Date.now();return Object.keys(S.vocab||{}).filter(k=>S.vocab[k].due<=n)}
-function wordsCard(a){const n=Object.keys(S.vocab||{}).length;if(!n)return;const d=wordsDue();
- a.append(h("div",{class:"card"},h("b",{},"📚 Minhas palavras"),h("p",{class:"note"},n+" salva"+(n>1?"s":"")+" · "+(d.length?d.length+" para revisar agora":"nenhuma para revisar agora")+". Toque numa palavra durante as lições para salvar."),
-  d.length?h("button",{class:"btn pri full",onclick:()=>{closeWord();wrev={q:shuffle(d).slice(0,15),i:0,show:false,ok:0};render()}},"Revisar palavras"):null))}
 function gradeWord(k,good){const v=S.vocab[k];if(!v)return;
  if(!good){v.int=0;v.due=Date.now()+10*60e3;v.ease=Math.max(1.3,v.ease-.2)}
  else{v.reps++;v.int=v.int?Math.max(1,Math.round(v.int*v.ease)):1;if(v.reps===2)v.int=Math.max(v.int,3);v.due=Date.now()+v.int*DAY}
@@ -1215,9 +1278,9 @@ function viewExam(a){
   if(r)st.append(h("div",{class:"tip"},"Entendi: “"+r.heard+"” · "+Math.round(r.score*100)+"%"));
   a.append(st);const box=h("div",{class:"micbox"});
   if(!r){const lab=h("div",{class:"miclabel"},"Toque e fale"),btn=h("button",{class:"mic","aria-label":"Falar"},"🎤");let on=false,last=null;
-   btn.onclick=()=>{if(on){stopRec();return}on=true;last=null;btn.classList.add("on");btn.textContent="⏹";lab.textContent="Gravando... fale com calma e toque de novo quando terminar";
-    listen(ev=>{if(ev.alts)last=ev.alts;if(ev.err){on=false;btn.textContent="🎤";btn.classList.remove("on");lab.textContent="Não ouvi. Toque e fale de novo.";return}
-     if(ev.end){on=false;btn.textContent="🎤";btn.classList.remove("on");if(last){exam.res=compare(it.c.en,last);render()}else lab.textContent="Não ouvi nada. Toque e fale de novo."}})};
+   btn.onclick=()=>{if(on){stopRec();return}on=true;last=null;btn.classList.add("on");setIco(btn,"stop",36);lab.textContent="Gravando... fale com calma e toque de novo quando terminar";
+    listen(ev=>{if(ev.alts)last=ev.alts;if(ev.err){on=false;setIco(btn,"mic",36);btn.classList.remove("on");lab.textContent="Não ouvi. Toque e fale de novo.";return}
+     if(ev.end){on=false;setIco(btn,"mic",36);btn.classList.remove("on");if(last){exam.res=compare(it.c.en,last);render()}else lab.textContent="Não ouvi nada. Toque e fale de novo."}})};
    box.append(btn,lab,h("button",{class:"link",style:"padding:0;font-size:13px;color:var(--mut)",onclick:()=>examNext(0)},"Pular"))}
   else box.append(h("button",{class:"btn pri full",onclick:()=>examNext(r.score)},"Próxima"));
   a.append(box)}}
