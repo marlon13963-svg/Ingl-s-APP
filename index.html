@@ -546,9 +546,12 @@ function compare(target,alts){const raw=target.split(/\s+/),tw=raw.map(stripW);l
   const score=ok.filter(Boolean).length/n;if(!best||score>best.score)best={score,ok,heard:a,exact:hw.join(" ")===tw.join(" ")}}
  return Object.assign(best,{raw,tw})}
 /* ---------- repetição espaçada ---------- */
+/* espalha as revisões: a partir de 3 dias, escolhe o dia mais vazio numa folga de 15% */
+function spreadDay(id,n){if(n<3)return n;const w=Math.max(1,Math.round(n*.15)),load={};for(const k in S.cards)if(k!==String(id)){const d=dstr(new Date(S.cards[k].due));load[d]=(load[d]||0)+1}
+ let best=n,bl=Infinity;for(let off=0;off<=w;off++)for(const d of off?[n-off,n+off]:[n]){const l=load[dstr(new Date(Date.now()+d*DAY))]||0;if(l<bl){bl=l;best=d}}return best}
 function grade(id,g){const c=S.cards[id]||{reps:0,ease:2.3,int:0,due:0,lapses:0};
  if(g==="again"){c.int=0;c.due=Date.now()+10*60e3;c.ease=Math.max(1.3,c.ease-.2);c.lapses=(c.lapses||0)+1}
- else{c.reps++;c.int=c.int?Math.max(1,Math.round(c.int*(g==="hard"?1.2:c.ease))):1;if(c.reps===2&&g==="good")c.int=Math.max(c.int,3);if(g==="hard")c.ease=Math.max(1.3,c.ease-.1);c.due=Date.now()+c.int*DAY}
+ else{c.reps++;c.int=c.int?Math.max(1,Math.round(c.int*(g==="hard"?1.2:c.ease))):1;if(c.reps===2&&g==="good")c.int=Math.max(c.int,3);if(g==="hard")c.ease=Math.max(1.3,c.ease-.1);c.due=Date.now()+spreadDay(id,c.int)*DAY}
  if(!S.cards[id]){const d=S.newDay&&S.newDay.d===today()?S.newDay:{d:today(),n:0};d.n++;S.newDay=d}S.cards[id]=c;S.xp+=g==="good"?10:g==="hard"?5:2;bump();save()}
 /* ---------- Gemini (chave do próprio Marlon) ---------- */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -596,7 +599,7 @@ function ring(pct,size,center,sub){const r=size/2-8,c=2*Math.PI*r,id="rg"+size;c
  const g=svgNS("linearGradient",{id,x1:"0",y1:"0",x2:"1",y2:"1"});g.append(svgNS("stop",{offset:"0","stop-color":"#e0237c"}),svgNS("stop",{offset:"1","stop-color":"#ff7a1a"}));
  const d=svgNS("defs",{});d.append(g);s.append(d,svgNS("circle",{cx:size/2,cy:size/2,r,fill:"none",stroke:"#27161f","stroke-width":9}),svgNS("circle",{cx:size/2,cy:size/2,r,fill:"none",stroke:"url(#"+id+")","stroke-width":9,"stroke-linecap":"round","stroke-dasharray":c,"stroke-dashoffset":c*(1-Math.min(1,pct))}));
  return h("div",{class:"ring",style:"width:"+size+"px;height:"+size+"px"},s,h("div",{},center,sub?h("small",{},sub):null))}
-function drawTabs(){const n=$("#tabs"),cur=tab==="lab"?"pratica":tab;n.textContent="";for(const[k,i,l]of TABS)n.append(h("button",{class:cur===k?"on":"","aria-current":cur===k?"page":null,onclick:()=>{stopRec();if(k==="treino"){wrev=null;noteTh=null;backTab=null}tab=k;render()}},h("span",{},ico(i,24)),l));
+function drawTabs(){const n=$("#tabs"),cur=tab==="lab"?"pratica":tab;n.textContent="";for(const[k,i,l]of TABS)n.append(h("button",{class:cur===k?"on":"","aria-current":cur===k?"page":null,onclick:()=>{stopRec();if(k==="treino"){wrev=null;noteTh=null;moreTh=null;backTab=null}tab=k;render()}},h("span",{},ico(i,24)),l));
  const g=$("#gear");if(!g.firstChild){g.append(ico("gear",24));g.onclick=()=>{if(tab!=="conf"){stopRec();confFrom=tab;tab="conf";render()}}}}
 function render(){cancelRec();closeWord();
  if(backTab&&!exam&&!sess&&!wrev){if(tab==="treino")tab=backTab;backTab=null}
@@ -617,10 +620,13 @@ function frac(cs,fn){return cs.length?cs.filter(fn).length/cs.length:0}
 function unitLearned(th){return frac(DECK.filter(c=>c.th===th),learnedF)}
 function levelUnlocked(i){return i===0||lvCards(LEVELS[i].id).some(learnedF)||!!S.passed[LEVELS[i-1].id]||frac(lvCards(LEVELS[i-1].id),learnedF)>=0.8}
 function unitUnlocked(th){const u=UNIT(th),li=LEVELS.findIndex(l=>l.id===u.lv);if(S.passed[u.lv])return true;if(!levelUnlocked(li))return false;const us=lvUnits(u.lv),k=us.findIndex(x=>x.th===th);return k===0||unitLearned(us[k-1].th)>=0.6}
-function newQuota(){const d=S.newDay;return d&&d.d===today()?Math.max(0,NEWMAX-d.n):NEWMAX}
+/* freio da bola de neve: com muita revisão esperando, entram menos frases novas no dia (valor fixado na primeira conta do dia) */
+const dueCount=()=>{const n=Date.now();return DECK.filter(c=>S.cards[c.id]&&S.cards[c.id].due<=n).length};
+function newBase(){if(!S.newBase||S.newBase.d!==today()){const b=dueCount();S.newBase={d:today(),n:b>=24?0:b>=12?3:NEWMAX};save()}return S.newBase.n}
+function newQuota(){const d=S.newDay,m=newBase();return d&&d.d===today()?Math.max(0,m-d.n):m}
 function nextUnit(){return UNITS.find(u=>unitUnlocked(u.th)&&unitLearned(u.th)<1)}
 function buildQueue(){const now=Date.now();
- const due=DECK.filter(c=>S.cards[c.id]&&S.cards[c.id].due<=now).sort((a,b)=>S.cards[a.id].due-S.cards[b.id].due).slice(0,12).map(c=>c.id);
+ const due=DECK.filter(c=>S.cards[c.id]&&S.cards[c.id].due<=now).sort((a,b)=>S.cards[a.id].due-S.cards[b.id].due).slice(0,newBase()===NEWMAX?12:newBase()?15:18).map(c=>c.id);
  const quota=newQuota(),fresh=[];
  for(const u of UNITS){if(fresh.length>=quota)break;if(!unitUnlocked(u.th))continue;DECK.filter(c=>c.th===u.th&&!S.cards[c.id]).forEach(c=>{if(fresh.length<quota)fresh.push(c.id)})}
  return{due,fresh,all:shuffle(due.concat(fresh))}}
@@ -631,23 +637,33 @@ function estLevel(){if(!S.placement&&!Object.keys(S.cards).length)return null;le
 let noteTh=null;
 function startLesson(ids,title,test){if(!ids.length)return;sess={queue:ids.slice(),i:0,res:[],xp0:S.xp,requeued:{},missed:{},done:false,title,first:{},cur:null,test:test||null,lvs:[]};render()}
 function startUnit(th){if(!unitUnlocked(th)){toast("Esta unidade abre quando você aprender 60% da anterior, ou passar no teste do nível.");return}
- if(!S.seen[th]){noteTh=th;render()}else{const q=unitQueue(th);if(!q.length){toast("Nada para revisar nesta unidade hoje. As frases voltam no dia certo.");return}startLesson(q,th)}}
+ if(!S.seen[th]){noteTh=th;render()}else{const q=unitQueue(th);if(!q.length){moreTh=th;render();return}startLesson(q,th)}}
 function startCheckpoint(lv){const cs=lvCards(lv).filter(learnedF);if(cs.length<6){toast("Aprenda pelo menos 6 frases deste nível antes do teste.");return}
  startLesson(shuffle(cs).slice(0,10).map(c=>c.id),"Teste "+lv,{kind:"checkpoint",lv,pass:0.8})}
 function startPlacement(){const ids=[];LEVELS.forEach(L=>{shuffle(lvCards(L.id)).slice(0,3).forEach(c=>ids.push(c.id))});startLesson(ids,"Teste de nível",{kind:"placement",pass:2/3})}
+/* limite do dia atingido: a pessoa escolhe */
+let moreTh=null;
+function viewMore(a){const th=moreTh,cs=DECK.filter(c=>c.th===th),nw=cs.filter(c=>!S.cards[c.id]).map(c=>c.id).slice(0,NEWMAX),seen=cs.filter(c=>S.cards[c.id]).map(c=>c.id),wait=dueCount(),go=(ids,free)=>{moreTh=null;startLesson(ids,th);if(sess)sess.free=free};
+ a.append(backRow(th,"treino"));a.querySelector(".backrow .gear").addEventListener("click",()=>{moreTh=null;render()});
+ const c=h("div",{class:"card"},h("b",{},nw.length?"Você já viu as frases novas de hoje":"Você já viu todas as frases daqui"),h("p",{},nw.length?"Quer aprender mais agora? Pode. Elas voltam para revisão amanhã, e se juntar muita revisão o app diminui as novas dos próximos dias.":"Elas voltam para revisão no dia certo. Se quiser, pratique agora."));
+ if(nw.length&&wait>=12)c.append(h("div",{class:"tip"},"Você tem "+wait+" revisões esperando. Fazer essas primeiro ajuda mais do que ver frases novas."));
+ a.append(c);
+ if(nw.length)a.append(h("button",{class:"btn pri full",style:"margin-bottom:10px",onclick:()=>go(nw,false)},"Aprender mais "+nw.length+(nw.length>1?" frases":" frase")));
+ if(seen.length)a.append(h("button",{class:"btn full"+(nw.length?"":" pri"),onclick:()=>go(shuffle(seen).slice(0,8),true)},"Praticar as que já vi"),h("p",{class:"note",style:"margin-top:10px"},"Praticar não muda a data das revisões. Só o que você errar volta antes."))}
 function viewNote(a){const u=UNIT(noteTh),cs=DECK.filter(c=>c.th===noteTh).slice(0,3);
  const c=h("div",{class:"card"},h("div",{class:"chip"},u.ic+" "+u.th+" · "+u.lv),h("h2",{style:"margin:4px 0 8px;font-size:22px"},"Antes de começar"),h("p",{},u.note));
  cs.forEach(x=>c.append(h("div",{class:"tip"},h("div",{class:"frow"},h("span",{},x.en),h("button",{class:"mini-s",onclick:()=>say(x.en,false),"aria-label":"Ouvir"},"🔊")))));
- a.append(c,h("button",{class:"btn pri full",onclick:()=>{const th=noteTh;S.seen[th]=1;save();noteTh=null;{const q=unitQueue(th);if(!q.length){toast("Nada para revisar nesta unidade hoje.");render();return}startLesson(q,th)}}},"Entendi, começar"),
+ a.append(c,h("button",{class:"btn pri full",onclick:()=>{const th=noteTh;S.seen[th]=1;save();noteTh=null;{const q=unitQueue(th);if(!q.length){moreTh=th;render();return}startLesson(q,th)}}},"Entendi, começar"),
   h("div",{class:"row",style:"margin-top:10px"},h("button",{class:"btn sm",onclick:()=>{noteTh=null;render()}},"Voltar"),gk()?h("button",{class:"btn sm",onclick:()=>{const th=noteTh;noteTh=null;tab="prof";startMode("unit:"+th)}},"💬 Conversar sobre isso"):null))}
 function viewHome(a){
- if(noteTh)return viewNote(a);
+ if(noteTh)return viewNote(a);if(moreTh)return viewMore(a);
  const q=buildQueue(),done=Math.round((S.dmin&&S.dmin[today()])||0),hr=new Date().getHours(),hi=hr<12?"Bom dia":hr<18?"Boa tarde":"Boa noite",nx=nextUnit();
  const title=q.all.length?(q.due.length?q.due.length+" revis"+(q.due.length>1?"ões":"ão")+(q.fresh.length?" + "+q.fresh.length+(q.fresh.length>1?" novas":" nova"):""):q.fresh.length+(q.fresh.length>1?" frases novas":" frase nova")):"Meta do dia em dia";
  a.append(h("div",{class:"hero"},ring(done/(S.goalMin||30),92,String(Math.min(done,999)),"de "+(S.goalMin||30)+" min"),
   h("div",{class:"t"},h("div",{class:"k"},hi+", Marlon"),h("h2",{},title),
-   h("p",{},q.all.length?(nx?"Tema atual: "+nx.th+". ":"")+"Uns "+Math.max(3,Math.round(q.all.length*0.8))+" min.":"Converse com a Teacher para praticar mais."),
-   q.all.length?h("button",{class:"btn pri",onclick:()=>startLesson(q.all,"Treino de hoje")},"Começar"):h("button",{class:"btn pri",onclick:()=>{tab="prof";render()}},"Falar com a Teacher"))));
+   h("p",{},q.all.length?(nx?"Tema atual: "+nx.th+". ":"")+"Uns "+Math.max(3,Math.round(q.all.length*0.8))+" min.":nx?"Quer continuar? Dá para aprender mais ou conversar com a Teacher.":"Converse com a Teacher para praticar mais."),
+   q.all.length&&newBase()<NEWMAX&&q.due.length?h("p",{},"Hoje com menos frases novas, para pôr as revisões em dia."):null,
+   q.all.length?h("button",{class:"btn pri",onclick:()=>startLesson(q.all,"Treino de hoje")},"Começar"):h("button",{class:"btn pri",onclick:()=>{tab="prof";render()}},"Falar com a Teacher"),!q.all.length&&nx?h("button",{class:"btn",style:"margin-top:8px",onclick:()=>{moreTh=nx.th;render()}},"Quero mais"):null)));
  if(!S.placement)a.append(listRow("target","Qual é o meu nível?","18 perguntas, uns 4 minutos. Libera o que você já sabe.",startPlacement));
  {const d=wordsDue().length;if(d)a.append(listRow("cards","Minhas palavras",d+(d>1?" palavras":" palavra")+" para revisar agora",startWords))}
  const curLv=(nx||UNITS[UNITS.length-1]).lv;a.append(h("h3",{class:"sec"},"Sua trilha"));
@@ -846,7 +862,7 @@ function sheetFor(q){const c=q.c,r=q.res,pct=Math.round(r.score*100),cls=pct>=90
 function finishCard(c,score,g){const t=sess.test,rein=sess.queue[sess.i]<0;
  sess.res.push(score);
  if(t&&t.kind==="placement")sess.lvs.push(levelOfTh(c.th));
- else if(rein){addMin(0.4);S.xp+=1;if(g==="again"&&S.cards[c.id])S.cards[c.id].due=Math.min(S.cards[c.id].due,Date.now()+10*60e3);save()}
+ else if(rein||(sess.free&&S.cards[c.id]&&S.cards[c.id].due>Date.now())){if(rein)addMin(0.4);else bump();S.xp+=1;if(g==="again"&&S.cards[c.id])S.cards[c.id].due=Math.min(S.cards[c.id].due,Date.now()+10*60e3);save()}
  else{const isNew=!S.cards[c.id];grade(c.id,g);
   if(!t&&isNew&&g!=="again"){[3,7,12].forEach(off=>sess.queue.splice(Math.min(sess.i+1+off,sess.queue.length),0,-c.id))}
   if(!t&&g==="again"&&!sess.requeued[c.id]){sess.requeued[c.id]=1;sess.queue.push(c.id)}}
