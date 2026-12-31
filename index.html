@@ -555,9 +555,15 @@ function spokenTokens(a,tw){const has=w=>tw.includes(w),nums=tw.filter(w=>NUMW.i
  q=q.replace(/\d+/g,d=>{if(nums>2&&d.length>2&&!/0{2}/.test(d))d=d.replace(/10|\d/g,"$& ").trim();return d.split(" ").map(x=>{const n=+x;return n<20?NUMW[n]:n<100?TENW[Math.floor(n/10)]+(n%10?" "+NUMW[n%10]:""):x}).join(" ")});
  for(const[k,v]of LOOSE)if(!has(k)&&!(k==="gotta"&&!has("got")))q=q.replace(new RegExp("\\b"+k+"\\b","g"),v);
  return heardTokens(q,tw).map(w=>{if(has(w))return w;const g=HOMO.find(x=>x.includes(w)&&x.some(has));return g?g.find(has):w})}
+/* no texto mostrado, troca o que o Chrome escreveu no lugar do nome pelo próprio nome. Só se ele ouviu algo ali e as palavras vizinhas bateram */
+function fixNames(heard,raw,tw,free){const H=heard.trim().split(/\s+/),hw=H.map(stripW),A=tw.map((w,i)=>free[i]?null:w),n=A.length,m=H.length,dp=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+ for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)dp[i][j]=A[i-1]!==null&&A[i-1]===hw[j-1]?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
+ const at=new Array(n).fill(-1);let i=n,j=m;while(i>0&&j>0){if(A[i-1]!==null&&A[i-1]===hw[j-1]){at[i-1]=j-1;i--;j--}else if(dp[i-1][j]>=dp[i][j-1])i--;else j--}
+ const cuts=[];for(let k=0;k<n;k++)if(free[k]){let e=k;while(e+1<n&&free[e+1])e++;const L=k?at[k-1]:-1,R=e+1<n?at[e+1]:m;if((!k||L>=0)&&(e+1>=n||R>=0)&&R-L>1&&R-L<=8)cuts.push([L+1,R,raw.slice(k,e+1).map(cleanW).join(" ")]);k=e}
+ cuts.reverse().forEach(([a,b,t])=>H.splice(a,b-a,t));return H.join(" ")}
 function compareSpoken(target,alts){const raw=target.split(/\s+/),tw=raw.map(stripW),free=tw.map(w=>NAMES.has(w)),idx=tw.map((_,i)=>i).filter(i=>!free[i]&&tw[i]);
  if(!idx.length)return Object.assign(compare(target,alts),{score:1,ok:raw.map(()=>true),free});
- const c=compare(idx.map(i=>raw[i]).join(" "),alts,true),ok=raw.map(()=>true);idx.forEach((i,k)=>ok[i]=c.ok[k]);return Object.assign(c,{ok,raw,tw,free,exact:c.score===1})}
+ const c=compare(idx.map(i=>raw[i]).join(" "),alts,true),ok=raw.map(()=>true);idx.forEach((i,k)=>ok[i]=c.ok[k]);return Object.assign(c,{ok,raw,tw,free,exact:c.score===1,heard:free.some(Boolean)?fixNames(c.heard,raw,tw,free):c.heard})}
 function compare(target,alts,spoken){const raw=target.split(/\s+/),tw=raw.map(stripW);let best=null;
  for(const a of alts){const hw=spoken?spokenTokens(a,tw):heardTokens(a,tw),n=tw.length,m=hw.length;const dp=Array.from({length:n+1},()=>new Array(m+1).fill(0));
   for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)dp[i][j]=tw[i-1]===hw[j-1]?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
