@@ -933,7 +933,7 @@ function startMode(k){tab="prof";chatMode=k;chat=[{role:"user",content:"Comece a
 function viewProf(a){
  if(live)return viewLive(a);
  if(!gk()){a.append(keyCard(render),h("p",{class:"note"},"A Teacher usa o Gemini com a sua chave gratuita."));return}
- if(!chat.length){a.append(h("h3",{class:"sec",style:"margin-top:4px"},"Conversar ao vivo"),listRow("phones","Conversa ao vivo","Fale e ouça na hora, como numa ligação. A Teacher escuta a sua voz.",liveOpen),h("h3",{class:"sec"},"Conversar por turnos"));
+ if(!chat.length){a.append(h("h3",{class:"sec",style:"margin-top:4px"},"Conversar ao vivo"),listRow("phones","Conversa ao vivo","Aula por voz: a Teacher escuta você, puxa o assunto e corrige na hora.",liveOpen),h("h3",{class:"sec"},"Conversar por turnos"));
   const m=h("div",{class:"modes"});for(const[k,i,t,d]of MODECARDS)m.append(h("button",{class:"mode",onclick:()=>startMode(k)},h("div",{class:"ic"},i),h("div",{},h("b",{},t),h("small",{},d))));
   a.append(m,h("p",{class:"note",style:"margin-top:14px"},"A Teacher corrige firme, sem passar pano. Responda em inglês, ela explica em português."));return}
  const box=h("div",{class:"chat"});
@@ -960,7 +960,17 @@ function viewProf(a){
  setTimeout(()=>window.scrollTo(0,document.body.scrollHeight),0)}
 /* ---------- conversa ao vivo (Gemini Live: áudio direto, por WebSocket) ---------- */
 let live=null;const LIVEMAX=30;
-const LIVESYS="You are Teacher, a warm English teacher on a live voice call with Marlon, a Brazilian graphic designer from Minas Gerais. His level is beginner (A1 to A2). He likes League of Legends, Minecraft, Overwatch, pudding and Taylor Swift. Rules: speak slowly and clearly in American English, with short simple sentences. Say at most 2 short sentences per turn and end with one easy question. Speak English most of the time. If he speaks Portuguese, asks for help or seems lost, explain briefly in Brazilian Portuguese, then return to English. You hear his real voice: when a pronunciation or grammar mistake matters, say the correct sentence, give one very short tip in Portuguese and ask him to repeat it once. Correct at most one thing per turn. Never praise a mistake. He is a learner and pauses to think, so be patient. Never teach swear words or sexual content.";
+/* a aula ao vivo é guiada: tema da trilha, frases já vistas e palavras que travam entram no roteiro */
+function liveSys(){const u=nextUnit()||UNITS[UNITS.length-1],us=DECK.filter(c=>c.th===u.th).slice(0,6).map(c=>c.en),known=DECK.filter(c=>S.cards[c.id]&&S.cards[c.id].reps>=1).slice(-12).map(c=>c.en),hard=Object.entries(S.words||{}).filter(([,v])=>v.miss>1).sort((a,b)=>b[1].miss-a[1].miss).slice(0,6).map(x=>x[0]);
+ return ["You are Teacher, a warm, patient and active English teacher giving Marlon a private lesson on a live voice call. You LEAD the lesson. You are not a chat partner who only answers.",
+"STUDENT: Brazilian graphic designer from Minas Gerais, beginner (level "+u.lv+"). Likes League of Legends, Minecraft, Overwatch, pudding, feijao tropeiro and Taylor Swift. His name is Marlon.",
+"TODAY'S TOPIC: "+u.th+" ("+u.scn+"). Target sentences: "+us.join(" | ")+".",
+known.length?"He already studied: "+known.join(" | ")+". Reuse these.":"",hard.length?"Words he often gets wrong: "+hard.join(", ")+". Bring one or two into the lesson.":"",
+"LANGUAGE: use Brazilian Portuguese to guide, explain, correct and encourage. Use English for the sentences he practises and for the questions of the conversation. Say English slowly and clearly, with an American accent. When a question in English is new, say right after it what it means in Portuguese.",
+"LESSON FLOW: 1) Greet him and say in Portuguese, in one sentence, what you two will practise. 2) Teach one target sentence: say it in English, say what it means, ask him to repeat. 3) Ask a simple question in English that makes him use it about his own life. 4) After he manages, connect to the next sentence or go deeper with a follow-up question. Every 4 or 5 turns, do a tiny role play. If he brings another subject, follow it and keep teaching inside it. When he says goodbye, recap in Portuguese up to 3 things to remember.",
+"HOLD HIS HAND: every turn of yours ends with a clear next step: repeat this, answer this, or complete this. Never leave him not knowing what to say. If he is stuck, silent, answers with one word or mixes Portuguese, give him the start of the answer. Example: 'Tenta assim: I work with... e completa com o que você faz.'",
+"CORRECTION: listen to his real voice. When he uses a wrong word, wrong grammar, or a pronunciation that would confuse people, stop and help before moving on, in Portuguese: say what you heard, say the better way, why in a few words, and ask him to try again. Example: 'Quase! Você falou I have 30 years. Para idade, em inglês usamos o verbo to be: I am 30 years old. Tenta de novo.' For pronunciation, explain with sounds a Brazilian knows. Example: 'think é com a língua entre os dentes, não é tink'. Pick only the most important mistake of the turn. Ask for at most 2 new tries, then move on kindly. If he got it right, say what was good in a few words and continue. Never say it was right when it was wrong. If you did not understand him, say so and offer two options of what he may have meant.",
+"STYLE: natural spoken voice, 2 to 4 short sentences per turn, one task at a time, no lists. He pauses to think, so be patient. Messages in square brackets come from the app, not from him: follow them and do not mention them. Never teach swear words or sexual content."].filter(Boolean).join("\n")}
 async function liveModels(key){let ok=[];try{const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",{headers:{"x-goog-api-key":key}});if(r.ok)ok=((await r.json()).models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("bidiGenerateContent")).map(x=>x.name.replace("models/",""))}catch(e){}
  ok=ok.filter(n=>/live|native-audio/i.test(n)&&!/(translate|extended|duplex|music|lyria|robotics)/i.test(n));const v=n=>{const m=n.match(/gemini-(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0};
  ok.sort((a,b)=>(/preview/.test(a)?1:0)-(/preview/.test(b)?1:0)||v(b)-v(a)||a.length-b.length);return ok.length?ok.slice(0,4):["gemini-4-live","gemini-live-1","gemini-3.8-live"]}
@@ -982,12 +992,12 @@ async function liveStart(){const L=live={st:"con",log:[],sec:0,msg:"",src:new Se
   const code='registerProcessor("cap",class extends AudioWorkletProcessor{constructor(){super();this.b=new Int16Array(1600);this.n=0}process(i){const c=i[0][0];if(c)for(let k=0;k<c.length;k++){const x=Math.max(-1,Math.min(1,c[k]));this.b[this.n++]=x<0?x*32768:x*32767;if(this.n===1600){this.port.postMessage(this.b.slice());this.n=0}}return true}})';
   const url=URL.createObjectURL(new Blob([code],{type:"text/javascript"}));await L.mic.audioWorklet.addModule(url);URL.revokeObjectURL(url);if(L.dead)return;
   const node=new AudioWorkletNode(L.mic,"cap"),mute=L.mic.createGain();mute.gain.value=0;L.mic.createMediaStreamSource(L.stream).connect(node);node.connect(mute);mute.connect(L.mic.destination);
-  node.port.onmessage=e=>{if(L.dead||!L.ready||L.mute||L.ws.readyState!==1)return;L.ws.send(JSON.stringify({realtimeInput:{audio:{data:b64(new Uint8Array(e.data.buffer)),mimeType:"audio/pcm;rate=16000"}}}))};
+  node.port.onmessage=e=>{if(L.dead||!L.ready||L.mute||L.ws.readyState!==1)return;let q=0;for(let k=0;k<e.data.length;k+=8)q+=e.data[k]*e.data[k];if(Math.sqrt(q/(e.data.length/8))>900)L.voice=Date.now();L.ws.send(JSON.stringify({realtimeInput:{audio:{data:b64(new Uint8Array(e.data.buffer)),mimeType:"audio/pcm;rate=16000"}}}))};
   L.models=await liveModels(gk());if(L.dead)return;L.mi=0;L.errs=[];liveConnect(L)}
  catch(e){liveStop("Não consegui abrir o áudio neste aparelho.")}}
 function liveConnect(L){const model=L.models[L.mi],ws=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key="+encodeURIComponent(gk()));L.ws=ws;L.ready=false;
  const slow=setTimeout(()=>{if(L.ws===ws&&!L.ready)try{ws.close()}catch(e){}},12000);
- ws.onopen=()=>ws.send(JSON.stringify({setup:{model:"models/"+model,generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Kore"}}}},systemInstruction:{parts:[{text:LIVESYS}]},
+ ws.onopen=()=>ws.send(JSON.stringify({setup:{model:"models/"+model,generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Kore"}}}},systemInstruction:{parts:[{text:L.sys||(L.sys=liveSys())}]},
   realtimeInputConfig:{automaticActivityDetection:{startOfSpeechSensitivity:"START_SENSITIVITY_LOW",endOfSpeechSensitivity:"END_SENSITIVITY_LOW",silenceDurationMs:1200}},inputAudioTranscription:{},outputAudioTranscription:{},contextWindowCompression:{slidingWindow:{}},sessionResumption:L.handle?{handle:L.handle}:{}}}));
  let chain=Promise.resolve();ws.onmessage=e=>{chain=chain.then(async()=>{if(L.dead||L.ws!==ws)return;let m;try{m=JSON.parse(typeof e.data==="string"?e.data:await e.data.text())}catch(x){return}liveMsg(L,m)})};
  ws.onclose=e=>{clearTimeout(slow);if(L.dead||L.ws!==ws)return;const was=L.ready;L.ready=false;const why=String(e.reason||"");
@@ -1000,21 +1010,22 @@ function liveConnect(L){const model=L.models[L.mi],ws=new WebSocket("wss://gener
 function liveAdd(L,who,t){if(!t)return;let c=L["cur"+who];if(!c){c=L["cur"+who]={who,text:""};const k=who==="u"&&L.cura?L.log.indexOf(L.cura):-1;k>=0?L.log.splice(k,0,c):L.log.push(c)}c.text+=t}
 function liveMsg(L,m){
  if(m.setupComplete){L.ready=true;L.st="on";L.last=Date.now();
-  if(!L.clock){L.clock=setInterval(()=>{if(L.dead)return;L.sec++;const t=$("#lv-t");if(t)t.textContent=liveTime(L.sec);if(L.sec>=LIVEMAX*60)liveStop("Chegou aos "+LIVEMAX+" minutos. Boa conversa!");else if(Date.now()-L.last>180000)liveStop("Encerrei porque ficou 3 minutos sem ninguém falar.")},1000);
+  if(!L.clock){L.clock=setInterval(()=>{if(L.dead)return;L.sec++;const t=$("#lv-t");if(t)t.textContent=liveTime(L.sec);if(L.sec>=LIVEMAX*60)liveStop("Chegou aos "+LIVEMAX+" minutos. Boa conversa!");else if(L.ready&&!L.mute&&L.quiet&&!L.src.size&&(L.nudge||0)<2&&Date.now()-Math.max(L.quiet,L.voice||0)>12000){L.nudge=(L.nudge||0)+1;L.quiet=0;try{L.ws.send(JSON.stringify({realtimeInput:{text:"[Marlon has been silent for a while. Help him in Portuguese: give him the beginning of the answer in English and invite him to repeat or complete it.]"}}))}catch(e){}}
+   else if(Date.now()-L.last>180000)liveStop("Encerrei porque ficou 3 minutos sem ninguém falar.")},1000);
    try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(w=>{L.dead?w.release():L.wake=w}).catch(()=>{})}catch(e){}
-   L.ws.send(JSON.stringify({realtimeInput:{text:"Start the call now: greet Marlon in one short sentence and ask one easy question."}}))}}
+   L.ws.send(JSON.stringify({realtimeInput:{text:"[Start the lesson now, following the lesson flow.]"}}))}}
  if(m.sessionResumptionUpdate&&m.sessionResumptionUpdate.resumable&&m.sessionResumptionUpdate.newHandle)L.handle=m.sessionResumptionUpdate.newHandle;
  if(m.goAway)L.away=true;
  const c=m.serverContent;if(c){
   if(c.interrupted){liveSilence(L);L.cura=null}
-  if(c.inputTranscription&&c.inputTranscription.text){L.last=Date.now();liveAdd(L,"u",c.inputTranscription.text)}
+  if(c.inputTranscription&&c.inputTranscription.text){L.last=Date.now();L.nudge=0;liveAdd(L,"u",c.inputTranscription.text)}
   if(c.outputTranscription&&c.outputTranscription.text)liveAdd(L,"a",c.outputTranscription.text);
   for(const p of(c.modelTurn&&c.modelTurn.parts)||[])if(p.inlineData&&/audio/.test(p.inlineData.mimeType||"audio"))livePlay(L,p.inlineData);
   if(c.turnComplete){L.curu=null;L.cura=null;L.last=Math.max(L.last,Date.now());if(L.away&&L.handle){L.away=false;try{L.ws.close(1000)}catch(e){}}}}
  livePaint(L)}
 function livePlay(L,d){const bin=atob(d.data),n=bin.length>>1,sr=+((d.mimeType||"").match(/rate=(\d+)/)||[])[1]||24000;if(!n)return;const buf=L.out.createBuffer(1,n,sr),f=buf.getChannelData(0);
  for(let i=0;i<n;i++){let v=bin.charCodeAt(i*2)|bin.charCodeAt(i*2+1)<<8;if(v>32767)v-=65536;f[i]=v/32768}
- const x=L.out.createBufferSource();x.buffer=buf;x.connect(L.out.destination);L.at=Math.max(L.at,L.out.currentTime+0.05);x.start(L.at);L.at+=buf.duration;L.src.add(x);L.last=Date.now();x.onended=()=>{L.src.delete(x);if(!L.src.size&&!L.dead)livePaint(L)}}
+ const x=L.out.createBufferSource();x.buffer=buf;x.connect(L.out.destination);L.at=Math.max(L.at,L.out.currentTime+0.05);x.start(L.at);L.at+=buf.duration;L.src.add(x);L.last=Date.now();x.onended=()=>{L.src.delete(x);if(!L.src.size&&!L.dead){L.quiet=Date.now();livePaint(L)}}}
 const liveTime=n=>Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
 function liveLog(L,box){box.textContent="";for(const m of L.log)if(m.text.trim())box.append(h("div",{class:"msg "+m.who},m.who==="a"?tapWords(m.text.trim(),"en",null):m.text.trim()))}
 function livePaint(L){if(live!==L||L.dead)return;const st=$("#lv-s"),o=$("#lv-o"),b=$("#lv-log");if(!st)return;const talk=L.src.size>0;
@@ -1023,7 +1034,8 @@ function livePaint(L){if(live!==L||L.dead)return;const st=$("#lv-s"),o=$("#lv-o"
 document.addEventListener("visibilitychange",()=>{const L=live;if(!L||L.dead||L.st==="pre")return;clearTimeout(L.hid);if(document.hidden)L.hid=setTimeout(()=>liveStop("Encerrei porque o app ficou em segundo plano."),30000)});
 function viewLive(a){const L=live;
  if(L.st==="pre"){a.append(h("div",{class:"backrow"},h("button",{class:"gear","aria-label":"Voltar",onclick:liveClose},ico("left",24)),h("h2",{},"Conversa ao vivo")),
-   h("div",{class:"card"},h("p",{style:"margin-top:0"},"É como uma ligação: você fala, a Teacher escuta a sua voz e responde na hora. Pode interromper quando quiser e pedir ajuda em português."),
+   h("div",{class:"card"},h("p",{style:"margin-top:0"},"É uma aula por voz: a Teacher escuta você, puxa o assunto, corrige e explica em português. Pode interromper e perguntar quando quiser."),
+    h("p",{},h("b",{},"Tema de hoje: "),(nextUnit()||UNITS[UNITS.length-1]).th+". Se quiser outro assunto, é só pedir para ela."),
     h("p",{},"Use fone de ouvido se puder, para ela não ouvir a própria voz. Cada conversa vai até "+LIVEMAX+" minutos."),
     h("p",{class:"note",style:"margin-bottom:0"},"Usa a sua chave do Gemini. No plano grátis há limite de uso, e o Google pode usar os áudios para melhorar os produtos dele.")),
    h("button",{class:"btn pri full",onclick:liveStart},ico("mic",22),"Começar a conversa"));return}
