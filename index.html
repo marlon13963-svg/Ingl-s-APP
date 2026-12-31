@@ -167,6 +167,10 @@ h3.sec{font-size:17px;color:var(--tx);text-transform:none;letter-spacing:0;font-
 .wk div{font-size:13px}.chip,.cnt{font-size:14px}.hint,.tip{font-size:15px}.ring small{font-size:12px}
 details summary{min-height:26px}button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #ff9a52;outline-offset:2px}
 html,body{overflow-x:clip}.msg{overflow-wrap:anywhere;min-width:0}
+.recbox{flex-direction:column;background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:12px}.rechd{display:flex;align-items:center;gap:8px;font-weight:800}.recdot{width:12px;height:12px;border-radius:50%;background:var(--bad);animation:pulse 1.1s infinite}
+.rectxt{min-height:44px;max-height:120px;overflow:auto;font-size:17px;overflow-wrap:anywhere}.recbtns{display:flex;gap:8px}.recbtns .btn{flex:1 1 auto;padding:10px 6px;font-size:15px;gap:6px;white-space:nowrap}.rcx{margin-top:2px}
+.lvwrap{display:flex;flex-direction:column;height:calc(100dvh - 40px);gap:10px}.orb{width:120px;height:120px;border-radius:50%;margin:14px auto 4px;background:var(--btn);opacity:.45;flex:none;transition:opacity .3s,transform .3s}.orb.hear{opacity:.8}.orb.talk{opacity:1;animation:orb 1s ease-in-out infinite alternate}.orb.con{animation:orb 1.4s ease-in-out infinite alternate}@keyframes orb{to{transform:scale(1.12)}}
+.lvst{text-align:center;font-weight:800;font-size:18px}.lvlog{flex:1;overflow:auto;min-height:0;padding:6px 0}.lvlog .msg{flex:none}.btn.end{background:#c0303a;color:#fff}
 </style></head><body>
 <div id="wrap">
   <header class="top"><h1>Teacher <b>English</b></h1><div class="stats"><span class="pill" id="st-streak"></span><button class="gear" id="gear" aria-label="Configurações"></button></div></header>
@@ -509,12 +513,13 @@ let micOK=!!SRC,rec=null;
 function stopRec(){try{rec&&rec.stop()}catch(e){}}
 function cancelRec(){try{rec&&rec.cancel()}catch(e){}}
 /* quem decide quando acabou é a pessoa: se o Chrome fechar numa pausa, reabre e junta os trechos. Fecha só com 60 s sem fala nova. */
+function recCancelUI(btn,lab,reset){const b=h("button",{class:"btn sm rcx",onclick:()=>{cancelRec();reset();lab.textContent="Cancelado. Toque para gravar de novo."}},ico("x",18),"Cancelar gravação");lab.after(b)}
 function listen(cb){
  if(!SRC){micOK=false;cb({err:"unsupported"});return}
  cancelRec();try{speechSynthesis.cancel()}catch(e){}sayTok++;try{if(humanAudio)humanAudio.pause()}catch(e){}
  let old=[],cur=[],r=null,stopping=false,over=false,idle=0;
  const all=()=>old.concat(cur),alts=()=>{const p=all(),n=Math.max(...p.map(x=>x.length));return Array.from({length:n},(_,k)=>p.map(x=>x[Math.min(k,x.length-1)].trim()).join(" "))};
- const close=()=>{over=true;clearTimeout(idle);if(rec===me)rec=null};
+ const close=()=>{over=true;document.querySelectorAll(".rcx").forEach(b=>b.remove());clearTimeout(idle);if(rec===me)rec=null};
  const finish=err=>{if(over)return;const has=all().length>0;close();if(err&&!has)cb({err});else cb({end:true,got:has})};
  const wait=()=>{clearTimeout(idle);idle=setTimeout(()=>me.stop(),60000)};
  const me={stop(){if(over||stopping)return;stopping=true;if(!r){finish();return}try{r.stop()}catch(e){}setTimeout(finish,2000)},
@@ -615,7 +620,7 @@ function drawTabs(){const n=$("#tabs"),cur=tab==="lab"?"pratica":tab;n.textConte
  const g=$("#gear");if(!g.firstChild){g.append(ico("gear",24));g.onclick=()=>{if(tab!=="conf"){stopRec();confFrom=tab;tab="conf";render()}}}}
 function render(){cancelRec();closeWord();
  if(backTab&&!exam&&!sess&&!wrev){if(tab==="treino")tab=backTab;backTab=null}
- const inLesson=(!!sess||!!exam)&&tab==="treino";document.body.classList.toggle("lesson",inLesson);
+ const inLesson=((!!sess||!!exam)&&tab==="treino")||(!!live&&tab==="prof");document.body.classList.toggle("lesson",inLesson);
  drawTabs();paintStats();const a=$("#app");a.textContent="";const b=$("#banner");b.textContent="";
  if(!SRC&&!inLesson)b.append(h("div",{class:"banner"},"Este navegador não tem reconhecimento de voz. Abra no Chrome para falar com o app. Os outros exercícios funcionam normalmente."));
  else if(!micOK&&!inLesson)b.append(h("div",{class:"banner"},"O microfone está bloqueado. Toque no cadeado ao lado do endereço e permita o microfone para este site."));
@@ -804,7 +809,7 @@ function viewLesson(a){
   stage.append(listenRow());
   if(!r){if(micOK){const lab=h("div",{class:"miclabel"},"Toque e fale"),btn=h("button",{class:"mic","aria-label":"Falar"},"🎤");let on=false,last=null;
     btn.onclick=()=>{if(on){stopRec();return}try{speechSynthesis.cancel()}catch(e){}on=true;last=null;btn.classList.add("on");setIco(btn,"stop",36);lab.textContent="Gravando... fale com calma e toque de novo quando terminar";
-     listen(ev=>{if(ev.alts)last=ev.alts;
+     recCancelUI(btn,lab,()=>{on=false;last=null;setIco(btn,"mic",36);btn.classList.remove("on")});listen(ev=>{if(ev.alts)last=ev.alts;
       if(ev.err){on=false;setIco(btn,"mic",36);btn.classList.remove("on");if(!micOK){render();return}lab.textContent=ev.err==="no-speech"?"Não ouvi nada. Toque e fale de novo.":"Algo falhou ("+ev.err+"). Toque para tentar de novo.";return}
       if(ev.end){on=false;setIco(btn,"mic",36);btn.classList.remove("on");if(last)speakResult(q,last);else lab.textContent="Não ouvi nada. Toque e fale de novo."}})};
     box.append(btn,lab,h("button",{class:"link",style:"padding:0;font-size:13px;color:var(--mut)",onclick:()=>{micOK=false;sess.cur=null;render()}},"Não posso falar agora"))}
@@ -926,8 +931,9 @@ async function ask(){const my=++askN;busy=true;render();
  catch(e){if(my!==askN)return;busy=false;chat.push({role:"assistant",en:"",pt:e.message==="NOKEY"?"Salve a chave do Gemini primeiro.":e.message,err:true});render()}}
 function startMode(k){tab="prof";chatMode=k;chat=[{role:"user",content:"Comece agora.",hidden:true}];ask()}
 function viewProf(a){
+ if(live)return viewLive(a);
  if(!gk()){a.append(keyCard(render),h("p",{class:"note"},"A Teacher usa o Gemini com a sua chave gratuita."));return}
- if(!chat.length){a.append(h("h3",{class:"sec",style:"margin-top:4px"},"O que vamos fazer?"));
+ if(!chat.length){a.append(h("h3",{class:"sec",style:"margin-top:4px"},"Conversar ao vivo"),listRow("phones","Conversa ao vivo","Fale e ouça na hora, como numa ligação. A Teacher escuta a sua voz.",liveOpen),h("h3",{class:"sec"},"Conversar por turnos"));
   const m=h("div",{class:"modes"});for(const[k,i,t,d]of MODECARDS)m.append(h("button",{class:"mode",onclick:()=>startMode(k)},h("div",{class:"ic"},i),h("div",{},h("b",{},t),h("small",{},d))));
   a.append(m,h("p",{class:"note",style:"margin-top:14px"},"A Teacher corrige firme, sem passar pano. Responda em inglês, ela explica em português."));return}
  const box=h("div",{class:"chat"});
@@ -940,10 +946,92 @@ function viewProf(a){
  const wr=chatMode==="escrita",inp=wr?h("textarea",{id:"chat-in",rows:"5",placeholder:"Escreva seu texto em inglês...",autocapitalize:"sentences"}):h("input",{id:"chat-in",placeholder:"Responda em inglês...",autocomplete:"off",autocapitalize:"sentences"});
  const sendIt=()=>{const v=inp.value.trim();if(!v||busy)return;chat.push({role:"user",content:v});inp.value="";ask()};
  if(!wr)inp.addEventListener("keydown",e=>{if(e.key==="Enter")sendIt()});
- const mic=h("button",{class:"btn","aria-label":"Falar"},"🎤");
- mic.onclick=()=>{if(rec){stopRec();return}mic.classList.add("rec");setIco(mic,"stop",22);listen(ev=>{if(ev.alts)inp.value=ev.alts[0];if(ev.err||ev.end){mic.classList.remove("rec");setIco(mic,"mic",22);if(ev.err&&!micOK)render();else if(ev.end&&inp.value.trim())sendIt()}})};
- a.append(h("div",{class:"inbar"},h("div",{},micOK?mic:null,inp,h("button",{class:"btn pri",onclick:sendIt,disabled:busy},"➤"))));
+ const mic=h("button",{class:"btn","aria-label":"Gravar"},"🎤"),bar=h("div",{class:"inbar"}),normal=h("div",{},micOK?mic:null,inp,h("button",{class:"btn pri",onclick:sendIt,disabled:busy,"aria-label":"Enviar"},"➤"));
+ /* gravando: Cancelar joga fora, De novo recomeça do zero, Enviar manda. Nada é enviado sem tocar em Enviar */
+ const record=()=>{if(busy)return;const before=inp.value;let send=false;
+  const txt=h("div",{class:"rectxt"},"Pode falar..."),back=v=>{inp.value=v;bar.textContent="";bar.append(normal)};
+  bar.textContent="";bar.append(h("div",{class:"recbox"},h("div",{class:"rechd"},h("i",{class:"recdot"}),"Gravando"),txt,h("div",{class:"recbtns"},
+   h("button",{class:"btn",onclick:()=>{cancelRec();back(before)}},ico("x",20),"Cancelar"),h("button",{class:"btn",onclick:()=>{cancelRec();record()}},ico("repeat",20),"De novo"),
+   h("button",{class:"btn pri",onclick:e=>{send=true;e.currentTarget.disabled=true;stopRec()}},"➤ Enviar"))));
+  let got="";listen(ev=>{if(ev.alts){got=ev.alts[0];txt.textContent=got;txt.scrollTop=1e5}
+   if(ev.err&&!micOK){render();return}
+   if(ev.err||ev.end){back(got||before);if(!got.trim())toast("Não ouvi nada. Toque no microfone e fale de novo.");else if(send&&ev.end)sendIt();else toast("A gravação parou. Confira o texto e toque em enviar.")}})};
+ mic.onclick=record;bar.append(normal);a.append(bar);
  setTimeout(()=>window.scrollTo(0,document.body.scrollHeight),0)}
+/* ---------- conversa ao vivo (Gemini Live: áudio direto, por WebSocket) ---------- */
+let live=null;const LIVEMAX=30;
+const LIVESYS="You are Teacher, a warm English teacher on a live voice call with Marlon, a Brazilian graphic designer from Minas Gerais. His level is beginner (A1 to A2). He likes League of Legends, Minecraft, Overwatch, pudding and Taylor Swift. Rules: speak slowly and clearly in American English, with short simple sentences. Say at most 2 short sentences per turn and end with one easy question. Speak English most of the time. If he speaks Portuguese, asks for help or seems lost, explain briefly in Brazilian Portuguese, then return to English. You hear his real voice: when a pronunciation or grammar mistake matters, say the correct sentence, give one very short tip in Portuguese and ask him to repeat it once. Correct at most one thing per turn. Never praise a mistake. He is a learner and pauses to think, so be patient. Never teach swear words or sexual content.";
+async function liveModels(key){let ok=[];try{const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",{headers:{"x-goog-api-key":key}});if(r.ok)ok=((await r.json()).models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("bidiGenerateContent")).map(x=>x.name.replace("models/",""))}catch(e){}
+ ok=ok.filter(n=>/live|native-audio/i.test(n)&&!/(translate|extended|duplex|music|lyria|robotics)/i.test(n));const v=n=>{const m=n.match(/gemini-(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0};
+ ok.sort((a,b)=>(/preview/.test(a)?1:0)-(/preview/.test(b)?1:0)||v(b)-v(a)||a.length-b.length);return ok.length?ok.slice(0,4):["gemini-4-live","gemini-live-1","gemini-3.8-live"]}
+function liveOpen(){askN++;busy=false;live={st:"pre",log:[],sec:0,msg:""};render()}
+function liveClose(){liveStop();live=null;render()}
+const b64=u=>{let t="";for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(t)};
+function liveSilence(L){L.src.forEach(x=>{try{x.stop()}catch(e){}});L.src.clear();L.at=0}
+/* fecha tudo: conexão, microfone, som e relógio */
+function liveStop(why){const L=live;if(!L||L.dead)return;L.dead=true;clearInterval(L.clock);clearTimeout(L.hid);
+ try{L.ws&&L.ws.close(1000)}catch(e){}try{L.stream&&L.stream.getTracks().forEach(t=>t.stop())}catch(e){}liveSilence(L);
+ for(const c of [L.mic,L.out])try{c&&c.close()}catch(e){}try{L.wake&&L.wake.release()}catch(e){}
+ if(L.sec>=20){addMin(L.sec/60);const m=S.mins,dm=S.dmin[today()];bump();S.mins=m;S.dmin[today()]=dm;S.xp+=Math.round(L.sec/12);save()}
+ L.st="end";L.msg=why||"";if(live===L&&tab==="prof")render()}
+async function liveStart(){const L=live={st:"con",log:[],sec:0,msg:"",src:new Set(),at:0,mute:false,last:Date.now(),handle:null};
+ try{speechSynthesis.cancel()}catch(e){}try{humanAudio&&humanAudio.pause()}catch(e){}cancelRec();render();
+ try{const AC=window.AudioContext||window.webkitAudioContext;L.out=new AC();L.out.resume();L.mic=new AC({sampleRate:16000});L.mic.resume();
+  try{L.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}catch(e){liveStop("O microfone está bloqueado. Permita o microfone para este site e tente de novo.");return}
+  if(L.dead){L.stream.getTracks().forEach(t=>t.stop());return}
+  const code='registerProcessor("cap",class extends AudioWorkletProcessor{constructor(){super();this.b=new Int16Array(1600);this.n=0}process(i){const c=i[0][0];if(c)for(let k=0;k<c.length;k++){const x=Math.max(-1,Math.min(1,c[k]));this.b[this.n++]=x<0?x*32768:x*32767;if(this.n===1600){this.port.postMessage(this.b.slice());this.n=0}}return true}})';
+  const url=URL.createObjectURL(new Blob([code],{type:"text/javascript"}));await L.mic.audioWorklet.addModule(url);URL.revokeObjectURL(url);if(L.dead)return;
+  const node=new AudioWorkletNode(L.mic,"cap"),mute=L.mic.createGain();mute.gain.value=0;L.mic.createMediaStreamSource(L.stream).connect(node);node.connect(mute);mute.connect(L.mic.destination);
+  node.port.onmessage=e=>{if(L.dead||!L.ready||L.mute||L.ws.readyState!==1)return;L.ws.send(JSON.stringify({realtimeInput:{audio:{data:b64(new Uint8Array(e.data.buffer)),mimeType:"audio/pcm;rate=16000"}}}))};
+  L.models=await liveModels(gk());if(L.dead)return;L.mi=0;L.errs=[];liveConnect(L)}
+ catch(e){liveStop("Não consegui abrir o áudio neste aparelho.")}}
+function liveConnect(L){const model=L.models[L.mi],ws=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key="+encodeURIComponent(gk()));L.ws=ws;L.ready=false;
+ const slow=setTimeout(()=>{if(L.ws===ws&&!L.ready)try{ws.close()}catch(e){}},12000);
+ ws.onopen=()=>ws.send(JSON.stringify({setup:{model:"models/"+model,generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Kore"}}}},systemInstruction:{parts:[{text:LIVESYS}]},
+  realtimeInputConfig:{automaticActivityDetection:{startOfSpeechSensitivity:"START_SENSITIVITY_LOW",endOfSpeechSensitivity:"END_SENSITIVITY_LOW",silenceDurationMs:1200}},inputAudioTranscription:{},outputAudioTranscription:{},contextWindowCompression:{slidingWindow:{}},sessionResumption:L.handle?{handle:L.handle}:{}}}));
+ let chain=Promise.resolve();ws.onmessage=e=>{chain=chain.then(async()=>{if(L.dead||L.ws!==ws)return;let m;try{m=JSON.parse(typeof e.data==="string"?e.data:await e.data.text())}catch(x){return}liveMsg(L,m)})};
+ ws.onclose=e=>{clearTimeout(slow);if(L.dead||L.ws!==ws)return;const was=L.ready;L.ready=false;const why=String(e.reason||"");
+  if(!was){L.errs.push(e.code+" "+why);if(L.handle&&!L.fresh){L.fresh=true;L.handle=null;liveConnect(L);return}
+   if(/api key|permission|unauthor/i.test(why)){liveStop("O Google recusou a chave. Confira em Configurações se ela está certa.");return}
+   if(++L.mi<L.models.length){liveConnect(L);return}
+   liveStop(!navigator.onLine?"Sem internet. Confira a conexão e tente de novo.":/quota|exhaust|limit/i.test(L.errs.join())?"O limite grátis da conversa ao vivo acabou por agora. Espere um pouco ou use a conversa por turnos.":"Não consegui abrir a conversa ao vivo. Tente de novo daqui a pouco. ("+L.errs.map(x=>x.slice(0,60)).join(" · ")+")");return}
+  if(/quota|exhaust/i.test(why)){liveStop("O limite grátis da conversa ao vivo acabou por agora. A conversa por turnos continua funcionando.");return}
+  L.re=(L.re||0)+1;if(L.handle&&L.re<=6){L.fresh=false;L.st="con";livePaint(L);liveConnect(L)}else liveStop("A ligação caiu. Você pode começar outra.")}}
+function liveAdd(L,who,t){if(!t)return;let c=L["cur"+who];if(!c){c=L["cur"+who]={who,text:""};const k=who==="u"&&L.cura?L.log.indexOf(L.cura):-1;k>=0?L.log.splice(k,0,c):L.log.push(c)}c.text+=t}
+function liveMsg(L,m){
+ if(m.setupComplete){L.ready=true;L.st="on";L.last=Date.now();
+  if(!L.clock){L.clock=setInterval(()=>{if(L.dead)return;L.sec++;const t=$("#lv-t");if(t)t.textContent=liveTime(L.sec);if(L.sec>=LIVEMAX*60)liveStop("Chegou aos "+LIVEMAX+" minutos. Boa conversa!");else if(Date.now()-L.last>180000)liveStop("Encerrei porque ficou 3 minutos sem ninguém falar.")},1000);
+   try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(w=>{L.dead?w.release():L.wake=w}).catch(()=>{})}catch(e){}
+   L.ws.send(JSON.stringify({realtimeInput:{text:"Start the call now: greet Marlon in one short sentence and ask one easy question."}}))}}
+ if(m.sessionResumptionUpdate&&m.sessionResumptionUpdate.resumable&&m.sessionResumptionUpdate.newHandle)L.handle=m.sessionResumptionUpdate.newHandle;
+ if(m.goAway)L.away=true;
+ const c=m.serverContent;if(c){
+  if(c.interrupted){liveSilence(L);L.cura=null}
+  if(c.inputTranscription&&c.inputTranscription.text){L.last=Date.now();liveAdd(L,"u",c.inputTranscription.text)}
+  if(c.outputTranscription&&c.outputTranscription.text)liveAdd(L,"a",c.outputTranscription.text);
+  for(const p of(c.modelTurn&&c.modelTurn.parts)||[])if(p.inlineData&&/audio/.test(p.inlineData.mimeType||"audio"))livePlay(L,p.inlineData);
+  if(c.turnComplete){L.curu=null;L.cura=null;L.last=Math.max(L.last,Date.now());if(L.away&&L.handle){L.away=false;try{L.ws.close(1000)}catch(e){}}}}
+ livePaint(L)}
+function livePlay(L,d){const bin=atob(d.data),n=bin.length>>1,sr=+((d.mimeType||"").match(/rate=(\d+)/)||[])[1]||24000;if(!n)return;const buf=L.out.createBuffer(1,n,sr),f=buf.getChannelData(0);
+ for(let i=0;i<n;i++){let v=bin.charCodeAt(i*2)|bin.charCodeAt(i*2+1)<<8;if(v>32767)v-=65536;f[i]=v/32768}
+ const x=L.out.createBufferSource();x.buffer=buf;x.connect(L.out.destination);L.at=Math.max(L.at,L.out.currentTime+0.05);x.start(L.at);L.at+=buf.duration;L.src.add(x);L.last=Date.now();x.onended=()=>{L.src.delete(x);if(!L.src.size&&!L.dead)livePaint(L)}}
+const liveTime=n=>Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
+function liveLog(L,box){box.textContent="";for(const m of L.log)if(m.text.trim())box.append(h("div",{class:"msg "+m.who},m.who==="a"?tapWords(m.text.trim(),"en",null):m.text.trim()))}
+function livePaint(L){if(live!==L||L.dead)return;const st=$("#lv-s"),o=$("#lv-o"),b=$("#lv-log");if(!st)return;const talk=L.src.size>0;
+ st.textContent=L.st==="con"?"Conectando...":talk?"Teacher falando":L.mute?"Seu microfone está mudo":"Pode falar";o.className="orb"+(L.st==="con"?" con":talk?" talk":L.mute?"":" hear");
+ const key=L.log.map(m=>m.text.length).join();if(key!==L.key){L.key=key;liveLog(L,b);b.scrollTop=1e6}}
+document.addEventListener("visibilitychange",()=>{const L=live;if(!L||L.dead||L.st==="pre")return;clearTimeout(L.hid);if(document.hidden)L.hid=setTimeout(()=>liveStop("Encerrei porque o app ficou em segundo plano."),30000)});
+function viewLive(a){const L=live;
+ if(L.st==="pre"){a.append(h("div",{class:"backrow"},h("button",{class:"gear","aria-label":"Voltar",onclick:liveClose},ico("left",24)),h("h2",{},"Conversa ao vivo")),
+   h("div",{class:"card"},h("p",{style:"margin-top:0"},"É como uma ligação: você fala, a Teacher escuta a sua voz e responde na hora. Pode interromper quando quiser e pedir ajuda em português."),
+    h("p",{},"Use fone de ouvido se puder, para ela não ouvir a própria voz. Cada conversa vai até "+LIVEMAX+" minutos."),
+    h("p",{class:"note",style:"margin-bottom:0"},"Usa a sua chave do Gemini. No plano grátis há limite de uso, e o Google pode usar os áudios para melhorar os produtos dele.")),
+   h("button",{class:"btn pri full",onclick:liveStart},ico("mic",22),"Começar a conversa"));return}
+ if(L.st==="end"){a.append(h("div",{class:"sum"},h("h2",{style:"margin-top:0"},L.sec>=20?"Boa conversa!":"Conversa encerrada"),L.msg?h("p",{class:"note"},L.msg):null,L.sec?h("p",{},"Você conversou por "+liveTime(L.sec)+"."):null),
+   h("button",{class:"btn pri full",style:"margin-bottom:10px",onclick:liveStart},"Começar outra"),h("button",{class:"btn full",onclick:liveClose},"Voltar"));
+  if(L.log.length){const b=h("div",{class:"chat",style:"padding:0 0 20px"});liveLog(L,b);a.append(h("h3",{class:"sec"},"O que vocês falaram"),h("p",{class:"note"},"Toque numa palavra para ver a tradução. A transcrição é automática e pode errar."),b)}return}
+ a.append(h("div",{class:"lvwrap"},h("div",{class:"frow"},h("b",{},"Conversa ao vivo"),h("span",{class:"cnt",id:"lv-t"},liveTime(L.sec))),h("div",{class:"orb con",id:"lv-o"}),h("div",{class:"lvst",id:"lv-s","aria-live":"polite"},"Conectando..."),h("div",{class:"chat lvlog",id:"lv-log"}),
+  h("div",{class:"recbtns"},h("button",{class:"btn",id:"lv-m",onclick:e=>{L.mute=!L.mute;if(L.mute&&L.ready)try{L.ws.send(JSON.stringify({realtimeInput:{audioStreamEnd:true}}))}catch(x){}e.currentTarget.textContent="";e.currentTarget.append(ico("mic",20),L.mute?"Ligar microfone":"Mudo");livePaint(L)}},ico("mic",20),"Mudo"),h("button",{class:"btn end",onclick:()=>liveStop()},ico("x",20),"Encerrar"))));L.key=null;livePaint(L)}
 /* ---------- laboratório de pronúncia (áudio para o Gemini) ---------- */
 let labIdx=1,labOwn="",labOut=null,labMsg="Toque, fale a frase e toque de novo para parar",labErr=false,labOn=false,mr=null,chunks=[],stream=null;
 function labTarget(){return labOwn.trim()||byId(labIdx).en}
@@ -1308,7 +1396,7 @@ function viewExam(a){
   a.append(st);const box=h("div",{class:"micbox"});
   if(!r){const lab=h("div",{class:"miclabel"},"Toque e fale"),btn=h("button",{class:"mic","aria-label":"Falar"},"🎤");let on=false,last=null;
    btn.onclick=()=>{if(on){stopRec();return}on=true;last=null;btn.classList.add("on");setIco(btn,"stop",36);lab.textContent="Gravando... fale com calma e toque de novo quando terminar";
-    listen(ev=>{if(ev.alts)last=ev.alts;if(ev.err){on=false;setIco(btn,"mic",36);btn.classList.remove("on");lab.textContent="Não ouvi. Toque e fale de novo.";return}
+    recCancelUI(btn,lab,()=>{on=false;last=null;setIco(btn,"mic",36);btn.classList.remove("on")});listen(ev=>{if(ev.alts)last=ev.alts;if(ev.err){on=false;setIco(btn,"mic",36);btn.classList.remove("on");lab.textContent="Não ouvi. Toque e fale de novo.";return}
      if(ev.end){on=false;setIco(btn,"mic",36);btn.classList.remove("on");if(last){exam.res=compare(it.c.en,last);render()}else lab.textContent="Não ouvi nada. Toque e fale de novo."}})};
    box.append(btn,lab,h("button",{class:"link",style:"padding:0;font-size:13px;color:var(--mut)",onclick:()=>examNext(0)},"Pular"))}
   else box.append(h("button",{class:"btn pri full",onclick:()=>examNext(r.score)},"Próxima"));

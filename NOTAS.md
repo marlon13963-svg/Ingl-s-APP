@@ -15,6 +15,8 @@ App pessoal de inglês do Marlon (brasileiro, iniciante, fala por voz com a IA).
 - Repetição espaçada (1 dia, 3 dias, ~7, ~16; erro volta em 10 min) e reforço dentro da sessão.
 - Ritmo: 6 frases novas por dia, mas a pessoa pode pedir mais (`viewMore`). Freio da bola de neve: com 12 revisões esperando entram 3 novas, com 24 entra nenhuma (`newBase`), e `spreadDay` espalha as revisões pelos dias mais vazios. "Praticar as que já vi" (`sess.free`) não muda a agenda, só o erro volta antes.
 - Gemini (`gem`): tenta até 5 modelos (flash e flash-lite), começa pelo último que respondeu (`gemini-saude-v1`), chama o próximo em paralelo se passar de 7 s, e deixa de lado por um tempo os que falham.
+- Conversa ao vivo (`liveStart`, `liveConnect`, `viewLive`): Gemini Live por WebSocket com a chave do usuário; microfone em PCM 16 kHz, resposta em 24 kHz; reconecta com `sessionResumption`; para em 30 min, com 3 min de silêncio ou 30 s em segundo plano. Só foi testada com servidor simulado; falta confirmar com a chave de verdade.
+- Gravação na conversa por turnos: Cancelar, De novo e Enviar. Nada é enviado sem tocar em Enviar. Nas lições e na prova também há Cancelar gravação.
 - Fala rápida do inglês americano em todas as frases (gonna, wanna, ligações ‿, T virando D). Mostra dois jeitos: 💼 educada (`POLITE`: contrações e ligações, ex.: meet‿you) e 🙂/😎 do dia a dia ou bem informal (`FASTRULES`, `VERYINF`, ex.: meet ya).
 - Toque na palavra: tradução (dicionário offline de 503 palavras, Gemini para o resto), salvar e revisar.
 - Voz humana na trilha: a lista `VOZ` tem 89 gravações do Tatoeba com texto igual ao da frase. `say()` usa a gravação quando existe; senão, a voz do celular (`sayPhone`). O 🐢 é sempre a voz do celular.
