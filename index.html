@@ -457,7 +457,7 @@ const GLOSS={"a": "um, uma", "about": "sobre; mais ou menos", "after": "depois (
 const DAY=864e5,LSK="ingles-marlon-v2",KS="gemini-key",MS="gemini-models-v3-b";
 let S={cards:{},xp:0,streak:0,last:"",words:{},days:{},passed:{},seen:{},newDay:null,placement:null,conv:{},exams:[],mins:0,dmin:{},inputMin:0,goalMin:30};
 try{const r=localStorage.getItem(LSK);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
-if(S.words)for(const w of "marlon minas gerais taylor swift teddy swims minecraft overwatch".split(" "))delete S.words[w];
+if(S.words)for(const w of "marlon minas gerais".split(" "))delete S.words[w];
 function save(){try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}}
 function gk(){try{return localStorage.getItem(KS)||""}catch(e){return ""}}
 function $(s){return document.querySelector(s)}
@@ -548,8 +548,8 @@ function heardTokens(s,tw){s=s.toLowerCase().replace(/[’]/g,"'");const has=w=>
  return t}
 /* só na fala: nomes próprios não contam na nota, número em algarismo vale como palavra, e palavras de som igual valem uma pela outra */
 /* regra geral para palavra que não é inglês: tem acento, está na lista, ou começa com maiúscula no meio da frase e não é um nome comum do inglês (dias, meses, países, línguas...) */
-const NAMES=new Set("marlon minas gerais taylor swift teddy swims minecraft overwatch sao paulo rio janeiro belo horizonte bahia salvador brasilia curitiba recife feijao feijoada tropeiro pao queijo acai caipirinha churrasco brigadeiro guarana farofa coxinha pastel moqueca samba forro capoeira joao jose maria ana paulo pedro lucas".split(" "));
-const ENCAP=new Set("i im ive ill id english american british brazil brazilian portuguese spanish french japanese chinese german italian korean europe european africa asia america united states usa uk england london york new california japan france germany italy spain canada mexico monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december christmas eve easter league legends mr mrs ms dr ok tv internet god".split(" "));
+const NAMES=new Set("marlon minas gerais sao paulo rio janeiro belo horizonte bahia salvador brasilia curitiba recife feijao feijoada tropeiro pao queijo acai caipirinha churrasco brigadeiro guarana farofa coxinha pastel moqueca samba forro capoeira joao jose maria ana paulo pedro lucas".split(" "));
+const ENCAP=new Set("i im ive ill id english american british brazil brazilian portuguese spanish french japanese chinese german italian korean europe european africa asia america united states usa uk england london york new california japan france germany italy spain canada mexico monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december christmas eve easter taylor swift teddy swims minecraft overwatch league legends mr mrs ms dr ok tv internet god".split(" "));
 function notEnglish(w,k,all){const t=cleanW(w.normalize("NFD").replace(/[\u0300-\u036f]/g,"")),l=stripW(t);if(!l)return false;if(/[À-ÖØ-öø-ÿ]/.test(w)||NAMES.has(l))return true;return k>0&&!/[.!?:]["”']?$/.test(all[k-1])&&/^[A-Z][a-z]/.test(t)&&!ENCAP.has(l)&&!ENCAP.has(l.replace(/s$/,""))}
 const NUMW=("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen").split(" "),TENW=["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
 const HOMO=["to two too","for four","there their theyre","your youre","here hear","no know","meet meat","read red","by buy bye","right write","see sea","our hour","one won","eight ate","wear where","its it s","son sun","new knew","week weak","ok okay","because cause cuz"].map(x=>x.split(" "));
@@ -675,7 +675,7 @@ function unitQueue(th){const now=Date.now(),cs=DECK.filter(c=>c.th===th),q=newQu
 function estLevel(){if(!S.placement&&!Object.keys(S.cards).length)return null;let k=-1;LEVELS.forEach((L,i)=>{if(S.passed[L.id]||frac(lvCards(L.id),learnedF)>=0.7)k=i});return k<0?LEVELS[0].id+" (começando)":(k===LEVELS.length-1?LEVELS[k].id+" concluído":"até "+LEVELS[k].id+" · agora em "+LEVELS[k+1].id)}
 /* ---------- início ---------- */
 let noteTh=null;
-function startLesson(ids,title,test){if(!ids.length)return;sess={queue:ids.slice(),i:0,res:[],xp0:S.xp,requeued:{},missed:{},done:false,title,first:{},cur:null,test:test||null,lvs:[]};render()}
+function startLesson(ids,title,test){if(!ids.length)return;sess={queue:ids.slice(),i:0,res:[],xp0:S.xp,requeued:{},missed:{},done:false,title,first:{},cur:null,test:test||null,lvs:[],used:{},rx:{}};render()}
 function startUnit(th){if(!unitUnlocked(th)){toast("Esta unidade abre quando você aprender 60% da anterior, ou passar no teste do nível.");return}
  if(!S.seen[th]){noteTh=th;render()}else{const q=unitQueue(th);if(!q.length){moreTh=th;render();return}startLesson(q,th)}}
 function startCheckpoint(lv){const cs=lvCards(lv).filter(learnedF);if(cs.length<6){toast("Aprenda pelo menos 6 frases deste nível antes do teste.");return}
@@ -805,10 +805,13 @@ function pickType(c){
  const st=S.cards[c.id],reps=st?st.reps:0;
  if(!st)return micOK?"repeat":"dictate";
  const pool=reps<=1?["build","cloze","dictate","listen"]:reps===2?["dictate","recall","typecloze","listen"]:["recall","dictate","typecloze","recall"];
- let t=pool[Math.floor(Math.random()*pool.length)];if(!micOK&&t==="recall")t="build";return t}
+ /* na mesma lição, a mesma frase não repete o tipo de exercício. O reforço vai do mais fácil (reconhecer) ao mais difícil (produzir) */
+ const used=sess.used[c.id]||[],opts=[...new Set(pool.concat(["listen","cloze","build","dictate"]))].filter(t=>micOK||t!=="recall"),free=opts.filter(t=>!used.includes(t)),rein=sess.queue[sess.i]<0,n=used.length;
+ const pref=rein&&reps<=1?(n<=1?["listen","cloze"]:["build","dictate"]):pool,best=free.filter(t=>pref.includes(t)),from=best.length?best:free.length?free:opts;
+ return from[Math.floor(Math.random()*from.length)]}
 function otherWords(c,n,len){const mine=c.en.split(/\s+/).map(stripW);const all=[];DECK.forEach(d=>{if(d.id!==c.id)d.en.split(/\s+/).forEach(w=>{const s=stripW(w);if(s.length>=3&&!mine.includes(s))all.push(w.replace(/[.,!?]/g,""))})});
  const u=[...new Set(all)];const near=len?u.filter(w=>Math.abs(w.length-len)<=2):u;return shuffle(near.length>=n?near:u).slice(0,n)}
-function setCard(){const c=byId(Math.abs(sess.queue[sess.i])),type=pickType(c);
+function setCard(){const c=byId(Math.abs(sess.queue[sess.i])),type=pickType(c);(sess.used[c.id]=sess.used[c.id]||[]).push(type);
  const q={c,type,res:null,tries:0,best:null,shown:false,sel:[],typed:"",pick:null};
  if(type==="build"){const ws=c.en.split(/\s+/);q.bank=shuffle(ws.map((w,i)=>({w,i})).concat(otherWords(c,2).map((w,i)=>({w,i:100+i}))))}
  if(type==="cloze"||type==="typecloze"){const ws=c.en.split(/\s+/),cand=ws.map((w,i)=>[w,i]).filter(([w])=>stripW(w).length>=4);const pickc=cand.length?cand[Math.floor(Math.random()*cand.length)]:[ws[ws.length-1],ws.length-1];
@@ -902,14 +905,22 @@ function sheetFor(q){const c=q.c,r=q.res,pct=Math.round(r.score*100),cls=pct>=90
  btns.append(h("button",{class:"btn pri",onclick:cont},"Continuar"));sh.append(btns);
  if(r.speak&&gk()&&!sess.test)sh.append(h("button",{class:"link",style:"font-size:13px;margin-top:6px",onclick:()=>{labIdx=c.id;tab="lab";render()}},"🎙️ Analisar com a IA (grava o áudio)"));
  return sh}
+/* a mesma frase não volta logo em seguida: puxa outra para a frente. Se só sobrou reforço dela e ela saiu certa, dispensa */
+function spaceQueue(score){const q=sess.queue,i=sess.i,id=k=>Math.abs(q[k]);
+ for(const gap of [2,1]){const last=[];for(let k=1;k<=gap&&i-k>=0;k++)last.push(id(i-k));if(i<q.length&&!last.includes(id(i)))return;
+  const j=q.findIndex((_,k)=>k>=i&&!last.includes(id(k)));if(j>=0){q.splice(i,0,q.splice(j,1)[0]);return}}
+ while(q.length>i&&q[i]<0&&score>=.9&&id(i)===id(i-1))q.splice(i,1)}
 function finishCard(c,score,g){const t=sess.test,rein=sess.queue[sess.i]<0;
  sess.res.push(score);
  if(t&&t.kind==="placement")sess.lvs.push(levelOfTh(c.th));
  else if(rein||(sess.free&&S.cards[c.id]&&S.cards[c.id].due>Date.now())){if(rein)addMin(0.4);else bump();S.xp+=1;if(g==="again"&&S.cards[c.id])S.cards[c.id].due=Math.min(S.cards[c.id].due,Date.now()+10*60e3);save()}
  else{const isNew=!S.cards[c.id];grade(c.id,g);
-  if(!t&&isNew&&g!=="again"){[3,7,12].forEach(off=>sess.queue.splice(Math.min(sess.i+1+off,sess.queue.length),0,-c.id))}
+  /* acertou de primeira: 2 reforços; com erro: 3 */
+  if(!t&&isNew&&g!=="again"){(score>=.9?[3,8]:[3,7,12]).forEach(off=>sess.queue.splice(Math.min(sess.i+1+off,sess.queue.length),0,-c.id))}
   if(!t&&g==="again"&&!sess.requeued[c.id]){sess.requeued[c.id]=1;sess.queue.push(c.id)}}
- sess.i++;sess.cur=null;
+ /* foi mal num reforço: ganha mais um, uma vez só */
+ if(!t&&rein&&score<.6&&!sess.rx[c.id]){sess.rx[c.id]=1;sess.queue.splice(Math.min(sess.i+5,sess.queue.length),0,-c.id)}
+ sess.i++;sess.cur=null;if(!t)spaceQueue(score);
  if(sess.i>=sess.queue.length){sess.done=true;if(t)finalizeTest()}
  render()}
 function finalizeTest(){const t=sess.test,r=sess.res;
